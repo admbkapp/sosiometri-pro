@@ -1,0 +1,2664 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sosiometri Pro — Aplikasi Sosiometri & Sosiogram Guru BK</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class'
+        }
+    </script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- SheetJS for Real Excel (.xlsx) Export -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            transition: background-color 0.25s ease, color 0.25s ease;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        .dark ::-webkit-scrollbar-thumb {
+            background: #475569;
+        }
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+            body {
+                background-color: #ffffff !important;
+                color: #0f172a !important;
+            }
+            #main-scroll-area {
+                overflow: visible !important;
+                height: auto !important;
+                padding: 0 !important;
+            }
+            .tab-view:not(.hidden) {
+                display: block !important;
+            }
+        }
+        canvas {
+            touch-action: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col overflow-x-hidden bg-gradient-to-br from-indigo-50/80 via-sky-50/60 to-purple-50/70 text-slate-900 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 dark:text-slate-100">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Modal Container -->
+    <div id="modal-overlay" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-40 hidden items-center justify-center p-4">
+        <div id="modal-box" class="bg-white dark:bg-slate-800 dark:border dark:border-slate-700 rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 transform transition-all"></div>
+    </div>
+
+    <!-- =====================================================================
+         WORKSPACE 1 PINTU KHUSUS GURU BK (SIDEBAR BUKA-TUTUP)
+         ===================================================================== -->
+    <div id="teacher-workspace" class="min-h-screen flex">
+        
+        <!-- Mobile Backdrop -->
+        <div id="sidebar-backdrop" onclick="toggleSidebar()" class="fixed inset-0 bg-slate-900/40 z-30 hidden lg:hidden"></div>
+
+        <!-- COLLAPSIBLE SIDEBAR MENU -->
+        <aside id="app-sidebar" class="fixed lg:static inset-y-0 left-0 z-40 w-72 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-r border-indigo-100 dark:border-slate-800 flex flex-col transition-all duration-300 ease-in-out shrink-0 no-print shadow-sm">
+            <!-- Sidebar Header + Tombol Collapse di Barisan Menu -->
+            <div class="h-16 px-4 border-b border-indigo-100/80 dark:border-slate-800 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 overflow-hidden">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-600 to-violet-600 flex items-center justify-center text-white shrink-0 shadow-sm">
+                        <i data-lucide="network" class="w-5 h-5"></i>
+                    </div>
+                    <div class="truncate">
+                        <span class="font-extrabold text-slate-900 dark:text-white text-base block leading-none">Sosiometri <span class="text-indigo-600 dark:text-indigo-400">Pro</span></span>
+                        <span class="text-[11px] text-slate-500 dark:text-slate-400">Aplikasi Layanan BK</span>
+                    </div>
+                </div>
+                <button onclick="toggleSidebar()" class="p-2 text-slate-500 hover:text-indigo-600 dark:text-slate-400 dark:hover:text-white rounded-xl hover:bg-indigo-50 dark:hover:bg-slate-800 transition shrink-0" title="Sembunyikan Menu">
+                    <i data-lucide="panel-left-close" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Class Summary Card in Sidebar -->
+            <div class="p-4 m-3 bg-gradient-to-r from-indigo-500/10 via-sky-500/10 to-purple-500/10 dark:from-indigo-500/20 dark:to-purple-500/20 border border-indigo-200/70 dark:border-indigo-500/30 rounded-2xl space-y-2">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-sm">
+                        <i data-lucide="users" class="w-4 h-4"></i>
+                    </div>
+                    <div class="overflow-hidden">
+                        <p class="text-xs font-bold text-slate-800 dark:text-white truncate" id="sidebar-class-name">Kelas XI IPA 2</p>
+                        <p class="text-[11px] text-slate-600 dark:text-slate-300" id="sidebar-student-count">0 Anggota Terdaftar</p>
+                    </div>
+                </div>
+                <div class="pt-2 border-t border-indigo-200/60 dark:border-slate-700 flex items-center justify-between text-[11px]">
+                    <span class="text-indigo-700 dark:text-indigo-300 font-semibold">Data Terisi:</span>
+                    <span class="font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-100/90 dark:bg-emerald-900/50 px-2 py-0.5 rounded-md" id="sidebar-filled-badge">0 / 0 Siswa</span>
+                </div>
+            </div>
+
+            <!-- Navigation Menu Items (Tanpa Pemisah, Tanpa Label Kategori, Tanpa Nomor) -->
+            <nav class="flex-1 px-3 py-2 space-y-1.5 overflow-y-auto">
+                <button onclick="switchTab('setup')" id="nav-setup" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-indigo-600 text-white shadow-sm transition">
+                    <i data-lucide="sliders" class="w-4 h-4 shrink-0"></i>
+                    <span class="truncate">Kriteria & Daftar Siswa</span>
+                </button>
+                <button onclick="switchTab('import')" id="nav-import" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-indigo-50/80 dark:hover:bg-slate-800 transition">
+                    <i data-lucide="file-up" class="w-4 h-4 shrink-0"></i>
+                    <span class="truncate">Import Excel & Google Form</span>
+                </button>
+                <button onclick="switchTab('survey')" id="nav-survey" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-indigo-50/80 dark:hover:bg-slate-800 transition">
+                    <i data-lucide="clipboard-check" class="w-4 h-4 shrink-0"></i>
+                    <span class="truncate">Cek / Edit Input Manual</span>
+                </button>
+                <button onclick="switchTab('matrix')" id="nav-matrix" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-indigo-50/80 dark:hover:bg-slate-800 transition">
+                    <i data-lucide="grid" class="w-4 h-4 shrink-0"></i>
+                    <span class="truncate">Matriks Sosiometri</span>
+                </button>
+                <button onclick="switchTab('sociogram')" id="nav-sociogram" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-indigo-50/80 dark:hover:bg-slate-800 transition">
+                    <i data-lucide="share-2" class="w-4 h-4 shrink-0"></i>
+                    <span class="truncate">Visualisasi Sosiogram</span>
+                </button>
+                <button onclick="switchTab('analysis')" id="nav-analysis" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-indigo-50/80 dark:hover:bg-slate-800 transition">
+                    <i data-lucide="bar-chart-3" class="w-4 h-4 shrink-0"></i>
+                    <span class="truncate">Indeks, Status & BK</span>
+                </button>
+                <button onclick="switchTab('groups')" id="nav-groups" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-indigo-50/80 dark:hover:bg-slate-800 transition">
+                    <i data-lucide="boxes" class="w-4 h-4 shrink-0"></i>
+                    <span class="truncate">Pembentuk Kelompok</span>
+                </button>
+            </nav>
+
+            <!-- Sidebar Footer (Hanya Reset Data Kelas) -->
+            <div class="p-3 border-t border-indigo-100/80 dark:border-slate-800">
+                <button onclick="resetAllData()" class="w-full py-2.5 px-3 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 dark:hover:bg-rose-900/60 text-rose-600 dark:text-rose-300 border border-rose-200/70 dark:border-rose-800/60 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5">
+                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Reset Data Kelas
+                </button>
+            </div>
+        </aside>
+
+        <!-- MAIN WORKSPACE CONTENT -->
+        <div class="flex-1 flex flex-col min-w-0">
+            
+            <!-- Top Header Bar -->
+            <header class="h-16 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border-b border-indigo-100 dark:border-slate-800 px-4 sm:px-6 flex items-center justify-between sticky top-0 z-20 no-print">
+                <div class="flex items-center gap-3">
+                    <!-- Tombol Tampilkan Menu (Muncul saat sidebar disembunyikan atau di mobile) -->
+                    <button id="header-open-sidebar-btn" onclick="toggleSidebar()" class="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-indigo-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 transition lg:hidden" title="Tampilkan Menu">
+                        <i data-lucide="panel-left-open" class="w-5 h-5"></i>
+                    </button>
+                    <div>
+                        <h2 id="header-page-title" class="text-sm sm:text-base font-bold text-slate-800 dark:text-white">Kriteria & Daftar Siswa</h2>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:block">Sosiometri Pro — Alat Pengolah Data Sosiometri & Sosiogram Otomatis</p>
+                    </div>
+                </div>
+
+                <!-- Theme Toggle & Data Contoh -->
+                <div class="flex items-center gap-2">
+                    <button onclick="toggleTheme()" id="theme-toggle-btn" class="px-3 py-2 text-xs font-semibold text-slate-700 dark:text-amber-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 rounded-xl transition flex items-center gap-1.5" title="Ganti Tema Terang / Gelap">
+                        <i data-lucide="sun" id="theme-icon" class="w-4 h-4"></i>
+                        <span id="theme-label" class="hidden sm:inline">Mode Terang</span>
+                    </button>
+                    <button onclick="loadSampleDataForCurrentTeacher()" class="px-3 py-2 text-xs font-semibold text-white bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 rounded-xl shadow-sm transition flex items-center gap-1.5" title="Isi data contoh untuk pengujian">
+                        <i data-lucide="sparkles" class="w-4 h-4"></i>
+                        <span class="hidden md:inline">Muat Data Contoh</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Scrollable Views -->
+            <main id="main-scroll-area" class="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto space-y-6">
+
+                <!-- VIEW 1: KRITERIA & DAFTAR SISWA -->
+                <section id="view-setup" class="tab-view space-y-6">
+                    <!-- Action Bar Per Menu -->
+                    <div class="bg-white/90 dark:bg-slate-900 border border-indigo-100 dark:border-slate-800 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 shadow-sm no-print">
+                        <div class="flex items-center gap-2 text-xs font-semibold text-indigo-900 dark:text-indigo-300">
+                            <span class="w-2.5 h-2.5 rounded-full bg-indigo-600"></span>
+                            <span>Ekspor Data Halaman Ini (Kriteria & Daftar Siswa):</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="exportCurrentViewExcel('setup')" class="px-3.5 py-2 text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 border border-emerald-200 dark:border-emerald-800 rounded-xl transition flex items-center gap-1.5">
+                                <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Unduh Excel
+                            </button>
+                            <button onclick="exportCurrentViewPDF('setup')" class="px-3.5 py-2 text-xs font-semibold text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-100 border border-rose-200 dark:border-rose-800 rounded-xl transition flex items-center gap-1.5">
+                                <i data-lucide="file-text" class="w-4 h-4"></i> Unduh PDF
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                        <!-- Pengaturan Kriteria -->
+                        <div class="lg:col-span-5 bg-white/95 dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-indigo-100 dark:border-slate-800 space-y-4">
+                            <div class="flex items-center gap-2.5 border-b border-slate-100 dark:border-slate-800 pb-3">
+                                <div class="p-2 bg-indigo-100 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 rounded-lg">
+                                    <i data-lucide="sliders" class="w-5 h-5"></i>
+                                </div>
+                                <h3 class="font-bold text-slate-800 dark:text-white">Kriteria & Pertanyaan Angket</h3>
+                            </div>
+
+                            <div class="space-y-3.5">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase mb-1">Nama Kelas / Kelompok</label>
+                                    <input type="text" id="cfg-group-name" onchange="updateConfig()" class="w-full px-3.5 py-2 bg-indigo-50/40 dark:bg-slate-800 border border-indigo-100 dark:border-slate-700 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                </div>
+
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase mb-1">Pertanyaan Pilihan Positif</label>
+                                    <textarea id="cfg-pos-question" rows="2" onchange="updateConfig()" class="w-full px-3.5 py-2 bg-indigo-50/40 dark:bg-slate-800 border border-indigo-100 dark:border-slate-700 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+                                </div>
+
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase mb-1">Pertanyaan Penolakan (Negatif)</label>
+                                    <textarea id="cfg-neg-question" rows="2" onchange="updateConfig()" class="w-full px-3.5 py-2 bg-indigo-50/40 dark:bg-slate-800 border border-indigo-100 dark:border-slate-700 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+                                </div>
+
+                                <div class="grid grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Maks. Pilihan Positif (P)</label>
+                                        <input type="number" id="cfg-max-pos" min="1" max="10" onchange="updateConfig()" class="w-full px-3 py-2 bg-indigo-50/40 dark:bg-slate-800 border border-indigo-100 dark:border-slate-700 rounded-xl text-sm">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Maks. Penolakan (T)</label>
+                                        <input type="number" id="cfg-max-neg" min="0" max="10" onchange="updateConfig()" class="w-full px-3 py-2 bg-indigo-50/40 dark:bg-slate-800 border border-indigo-100 dark:border-slate-700 rounded-xl text-sm">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="pt-2 border-t border-slate-100 dark:border-slate-800 no-print">
+                                <button onclick="switchTab('import')" class="w-full py-2.5 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white text-xs font-bold rounded-xl transition flex items-center justify-center gap-2 shadow-sm">
+                                    Lanjut ke Import Excel / Google Form <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Daftar Anggota Kelas -->
+                        <div class="lg:col-span-7 bg-white/95 dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-indigo-100 dark:border-slate-800 flex flex-col">
+                            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3 mb-4">
+                                <div>
+                                    <h3 class="font-bold text-slate-800 dark:text-white">Daftar Nama Siswa</h3>
+                                    <p class="text-[11px] text-slate-500 dark:text-slate-400">Daftar ini otomatis disertakan saat Anda mengunduh Template Excel.</p>
+                                </div>
+                                <button onclick="clearAllStudents()" class="px-3 py-1.5 bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-100 text-rose-600 dark:text-rose-300 rounded-lg text-xs font-semibold no-print">
+                                    Kosongkan Daftar
+                                </button>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 mb-3 no-print">
+                                <input type="text" id="new-member-name" placeholder="Ketik nama siswa..." onkeydown="if(event.key==='Enter') addMember()" class="sm:col-span-7 px-3.5 py-2 bg-indigo-50/40 dark:bg-slate-800 border border-indigo-100 dark:border-slate-700 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                <select id="new-member-gender" class="sm:col-span-3 px-3 py-2 bg-indigo-50/40 dark:bg-slate-800 border border-indigo-100 dark:border-slate-700 rounded-xl text-sm">
+                                    <option value="L">Laki-laki (L)</option>
+                                    <option value="P">Perempuan (P)</option>
+                                </select>
+                                <button onclick="addMember()" class="sm:col-span-2 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm rounded-xl transition flex items-center justify-center gap-1">
+                                    <i data-lucide="plus" class="w-4 h-4"></i> Tambah
+                                </button>
+                            </div>
+
+                            <details class="mb-4 bg-sky-50/60 dark:bg-slate-800/80 rounded-xl border border-sky-100 dark:border-slate-700 p-3 no-print">
+                                <summary class="text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer flex items-center gap-1.5">
+                                    <i data-lucide="list-plus" class="w-4 h-4 text-indigo-600 dark:text-indigo-400"></i> Tempel Banyak Nama Sekaligus (Dari Absensi)
+                                </summary>
+                                <div class="mt-2.5 space-y-2">
+                                    <textarea id="bulk-names" rows="3" placeholder="Tempel daftar nama siswa (1 nama per baris)..." class="w-full p-2.5 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+                                    <button onclick="bulkAddMembers()" class="px-3.5 py-1.5 bg-slate-800 dark:bg-indigo-600 text-white text-xs font-semibold rounded-lg hover:bg-slate-900">Tambahkan Semua</button>
+                                </div>
+                            </details>
+
+                            <div class="overflow-y-auto max-h-72 border border-slate-200 dark:border-slate-700 rounded-xl flex-1">
+                                <table class="w-full text-left border-collapse text-sm">
+                                    <thead>
+                                        <tr class="bg-indigo-50/70 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase sticky top-0">
+                                            <th class="py-2.5 px-4">Kode</th>
+                                            <th class="py-2.5 px-4">Nama Siswa</th>
+                                            <th class="py-2.5 px-4">Gender</th>
+                                            <th class="py-2.5 px-4">Status</th>
+                                            <th class="py-2.5 px-4 text-right no-print">Hapus</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="member-table-body" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- VIEW 2: IMPORT EXCEL & INTEGRASI GOOGLE FORM -->
+                <section id="view-import" class="tab-view hidden space-y-6">
+                    <!-- Action Bar Per Menu -->
+                    <div class="bg-white/90 dark:bg-slate-900 border border-indigo-100 dark:border-slate-800 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 shadow-sm no-print">
+                        <div class="flex items-center gap-2 text-xs font-semibold text-indigo-900 dark:text-indigo-300">
+                            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                            <span>Ekspor Template & Panduan Import:</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="downloadExcelTemplate()" class="px-3.5 py-2 text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 border border-emerald-200 dark:border-emerald-800 rounded-xl transition flex items-center gap-1.5">
+                                <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Unduh Template Excel
+                            </button>
+                            <button onclick="exportCurrentViewPDF('import')" class="px-3.5 py-2 text-xs font-semibold text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-100 border border-rose-200 dark:border-rose-800 rounded-xl transition flex items-center gap-1.5">
+                                <i data-lucide="file-text" class="w-4 h-4"></i> Unduh PDF Panduan
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <!-- KARTU A: UPLOAD / TEMPLATE EXCEL -->
+                        <div class="bg-white/95 dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-emerald-100 dark:border-slate-800 flex flex-col justify-between space-y-5">
+                            <div class="space-y-4">
+                                <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+                                    <div class="flex items-center gap-2.5">
+                                        <div class="p-2.5 bg-emerald-100 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 rounded-xl">
+                                            <i data-lucide="file-spreadsheet" class="w-6 h-6"></i>
+                                        </div>
+                                        <div>
+                                            <h3 class="font-bold text-slate-800 dark:text-white">Metode 1: Upload File Excel (.xlsx)</h3>
+                                            <p class="text-xs text-slate-500 dark:text-slate-400">Unduh template, isi hasil angket siswa, lalu upload kembali.</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="p-4 bg-gradient-to-r from-emerald-50 to-teal-50/70 dark:from-emerald-950/50 dark:to-teal-950/40 border border-emerald-200 dark:border-emerald-800/70 rounded-xl space-y-2.5">
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-xs font-bold text-emerald-900 dark:text-emerald-300">Langkah 1: Siapkan Template Excel</span>
+                                        <span class="text-[11px] bg-white dark:bg-slate-900 px-2 py-0.5 rounded border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400 font-semibold">Format .xlsx</span>
+                                    </div>
+                                    <p class="text-xs text-emerald-800 dark:text-emerald-200/80 leading-relaxed">
+                                        Template sudah otomatis memuat kolom <strong>Kode, Nama Siswa, Pilihan Positif 1..P, dan Penolakan 1..T</strong>. Anda bisa mengisi menggunakan <strong>Kode (misal: S01)</strong> ataupun <strong>Nama Siswa</strong>.
+                                    </p>
+                                    <button onclick="downloadExcelTemplate()" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl transition flex items-center justify-center gap-2 shadow-sm no-print">
+                                        <i data-lucide="download" class="w-4 h-4"></i> Unduh Template Excel Sekarang
+                                    </button>
+                                </div>
+
+                                <div class="space-y-2 no-print">
+                                    <span class="text-xs font-bold text-slate-700 dark:text-slate-300 block">Langkah 2: Upload Excel yang Sudah Diisi</span>
+                                    <label id="excel-dropzone" class="border-2 border-dashed border-indigo-200 dark:border-slate-700 hover:border-indigo-500 bg-indigo-50/30 dark:bg-slate-800/50 hover:bg-indigo-50/70 rounded-2xl p-6 flex flex-col items-center justify-center text-center cursor-pointer transition">
+                                        <i data-lucide="upload-cloud" class="w-10 h-10 text-indigo-500 mb-2"></i>
+                                        <span class="text-sm font-bold text-slate-700 dark:text-slate-200">Klik untuk memilih file Excel (.xlsx / .csv)</span>
+                                        <span class="text-xs text-slate-400 mt-1">atau seret & lepas (drag & drop) file Anda ke kotak ini</span>
+                                        <input type="file" id="excel-file-input" accept=".xlsx,.xls,.csv" onchange="handleExcelUpload(event)" class="hidden">
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div class="text-[11px] text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/80 p-3 rounded-xl border border-slate-200 dark:border-slate-700">
+                                <strong>Tips Pintar:</strong> Jika daftar siswa di aplikasi masih kosong saat Anda mengupload Excel, aplikasi otomatis mendaftarkan seluruh nama siswa dari file Excel tersebut!
+                            </div>
+                        </div>
+
+                        <!-- KARTU B: KONEKSI LANGSUNG GOOGLE FORM / GOOGLE SHEETS -->
+                        <div class="bg-white/95 dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-purple-100 dark:border-slate-800 flex flex-col justify-between space-y-5">
+                            <div class="space-y-4">
+                                <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+                                    <div class="flex items-center gap-2.5">
+                                        <div class="p-2.5 bg-purple-100 dark:bg-purple-950 text-purple-600 dark:text-purple-400 rounded-xl">
+                                            <i data-lucide="link" class="w-6 h-6"></i>
+                                        </div>
+                                        <div>
+                                            <h3 class="font-bold text-slate-800 dark:text-white">Metode 2: Sambungkan Google Formulir</h3>
+                                            <p class="text-xs text-slate-500 dark:text-slate-400">Tarik jawaban siswa langsung dari Google Sheets tanpa input ulang.</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="p-4 bg-gradient-to-r from-purple-50 to-fuchsia-50/70 dark:from-purple-950/50 dark:to-fuchsia-950/40 border border-purple-200 dark:border-purple-800/70 rounded-xl space-y-2.5 text-xs text-purple-950 dark:text-purple-200">
+                                    <div class="flex items-center justify-between">
+                                        <span class="font-bold">Cara Menghubungkan Google Form:</span>
+                                        <button onclick="openGoogleFormGuideModal()" class="px-2.5 py-1 bg-purple-600 text-white rounded-lg text-[11px] font-semibold hover:bg-purple-700 no-print">
+                                            Lihat Panduan & Salin Soal
+                                        </button>
+                                    </div>
+                                    <ol class="list-decimal list-inside space-y-1 text-purple-900 dark:text-purple-200/80 leading-relaxed">
+                                        <li>Buat Google Form dengan pertanyaan <strong>Nama Lengkap</strong>, <strong>Pilihan Positif</strong> (Checkbox/Dropdown), dan <strong>Pilihan Penolakan</strong>.</li>
+                                        <li>Buka tab <strong>Jawaban (Responses) → Link ke Google Sheets</strong>.</li>
+                                        <li>Di Google Sheets klik <strong>File → Bagikan → Publikasikan ke web</strong>, pilih format <strong>Comma-separated values (.csv)</strong>, lalu salin tautannya.</li>
+                                    </ol>
+                                </div>
+
+                                <div class="space-y-2.5 no-print">
+                                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">Tempel Tautan CSV Google Sheets (Publikasikan ke Web):</label>
+                                    <input type="url" id="gsheet-csv-url" placeholder="https://docs.google.com/spreadsheets/d/e/.../pub?output=csv" class="w-full px-3.5 py-2.5 bg-purple-50/30 dark:bg-slate-800 border border-purple-200 dark:border-slate-700 rounded-xl text-xs font-mono focus:outline-none focus:ring-2 focus:ring-purple-500">
+                                    
+                                    <button onclick="syncFromGoogleSheetCSV()" class="w-full py-2.5 bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs rounded-xl transition flex items-center justify-center gap-2 shadow-sm">
+                                        <i data-lucide="refresh-cw" class="w-4 h-4"></i> Tarik & Olah Data dari Google Form Sekarang
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="text-[11px] text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/80 p-3 rounded-xl border border-slate-200 dark:border-slate-700">
+                                <strong>Alternatif Offline:</strong> Anda juga bisa mengunduh respon Google Sheets sebagai file <code>.xlsx</code> lalu mengunggahnya di kotak sebelah kiri.
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- VIEW 3: CEK / EDIT INPUT MANUAL ANGKET -->
+                <section id="view-survey" class="tab-view hidden space-y-6">
+                    <!-- Action Bar Per Menu -->
+                    <div class="bg-white/90 dark:bg-slate-900 border border-indigo-100 dark:border-slate-800 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 shadow-sm no-print">
+                        <div class="flex items-center gap-2 text-xs font-semibold text-indigo-900 dark:text-indigo-300">
+                            <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                            <span>Ekspor Rekap Jawaban Mentah Angket Siswa:</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="exportCurrentViewExcel('survey')" class="px-3.5 py-2 text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 border border-emerald-200 dark:border-emerald-800 rounded-xl transition flex items-center gap-1.5">
+                                <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Unduh Excel
+                            </button>
+                            <button onclick="exportCurrentViewPDF('survey')" class="px-3.5 py-2 text-xs font-semibold text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-100 border border-rose-200 dark:border-rose-800 rounded-xl transition flex items-center gap-1.5">
+                                <i data-lucide="file-text" class="w-4 h-4"></i> Unduh PDF
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="bg-white/95 dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-indigo-100 dark:border-slate-800">
+                        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-4 mb-6">
+                            <div>
+                                <h3 class="text-lg font-bold text-slate-800 dark:text-white">Pemantauan & Input Manual Angket Sosiometri</h3>
+                                <p class="text-xs text-slate-500 dark:text-slate-400">Periksa atau lengkapi pilihan positif dan penolakan masing-masing siswa secara langsung.</p>
+                            </div>
+                            <button onclick="autoFillRandomSurvey()" class="px-4 py-2 bg-amber-100 dark:bg-amber-950/70 hover:bg-amber-200 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 no-print">
+                                <i data-lucide="shuffle" class="w-4 h-4"></i> Simulasi Acak Jawaban
+                            </button>
+                        </div>
+
+                        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                            <div class="lg:col-span-4 border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden flex flex-col max-h-[540px]">
+                                <div class="bg-indigo-50/70 dark:bg-slate-800 px-4 py-3 border-b border-slate-200 dark:border-slate-700 font-semibold text-xs text-slate-700 dark:text-slate-200 uppercase">
+                                    Daftar Siswa (<span id="survey-progress-count">0/0</span> Mengisi)
+                                </div>
+                                <div id="respondent-list" class="divide-y divide-slate-100 dark:divide-slate-800 overflow-y-auto flex-1"></div>
+                            </div>
+                            <div class="lg:col-span-8 bg-slate-50/80 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl p-5" id="active-survey-form"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- VIEW 4: MATRIKS SOSIOMETRI -->
+                <section id="view-matrix" class="tab-view hidden space-y-6">
+                    <!-- Action Bar Per Menu -->
+                    <div class="bg-white/90 dark:bg-slate-900 border border-indigo-100 dark:border-slate-800 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 shadow-sm no-print">
+                        <div class="flex items-center gap-2 text-xs font-semibold text-indigo-900 dark:text-indigo-300">
+                            <span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span>
+                            <span>Ekspor Tabel Matriks Tabulasi Sosiometri:</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="exportCurrentViewExcel('matrix')" class="px-3.5 py-2 text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 border border-emerald-200 dark:border-emerald-800 rounded-xl transition flex items-center gap-1.5">
+                                <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Unduh Excel Matriks
+                            </button>
+                            <button onclick="exportCurrentViewPDF('matrix')" class="px-3.5 py-2 text-xs font-semibold text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-100 border border-rose-200 dark:border-rose-800 rounded-xl transition flex items-center gap-1.5">
+                                <i data-lucide="file-text" class="w-4 h-4"></i> Unduh PDF Matriks
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="bg-white/95 dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-indigo-100 dark:border-slate-800">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
+                            <div>
+                                <h3 class="text-lg font-bold text-slate-800 dark:text-white">Matriks Tabulasi Sosiometri</h3>
+                                <p class="text-xs text-slate-500 dark:text-slate-400">Baris = Pemilih | Kolom = Individu yang Dipilih</p>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2 text-xs">
+                                <span class="px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 font-semibold border border-emerald-200 dark:border-emerald-800">+1 Dipilih</span>
+                                <span class="px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 font-semibold border border-indigo-200 dark:border-indigo-800">⇄ +1 Timbal Balik</span>
+                                <span class="px-2.5 py-1 rounded-lg bg-rose-50 dark:bg-rose-950 text-rose-700 dark:text-rose-300 font-semibold border border-rose-200 dark:border-rose-800">-1 Ditolak</span>
+                            </div>
+                        </div>
+                        <div class="overflow-x-auto border border-slate-200 dark:border-slate-700 rounded-xl">
+                            <table id="sociometry-matrix-table" class="w-full text-center border-collapse text-xs"></table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- VIEW 5: VISUALISASI SOSIOGRAM + PENJELASAN HASIL -->
+                <section id="view-sociogram" class="tab-view hidden space-y-6">
+                    <!-- Action Bar Per Menu (Menyertakan Gambar + Penjelasan Hasil) -->
+                    <div class="bg-white/90 dark:bg-slate-900 border border-indigo-100 dark:border-slate-800 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 shadow-sm no-print">
+                        <div class="flex items-center gap-2 text-xs font-semibold text-indigo-900 dark:text-indigo-300">
+                            <span class="w-2.5 h-2.5 rounded-full bg-purple-500"></span>
+                            <span>Ekspor Diagram Sosiogram & Penjelasan Hasil:</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="exportCurrentViewExcel('sociogram')" class="px-3.5 py-2 text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 border border-emerald-200 dark:border-emerald-800 rounded-xl transition flex items-center gap-1.5">
+                                <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Unduh Excel + Penjelasan
+                            </button>
+                            <button onclick="exportCurrentViewPDF('sociogram')" class="px-3.5 py-2 text-xs font-semibold text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-100 border border-rose-200 dark:border-rose-800 rounded-xl transition flex items-center gap-1.5">
+                                <i data-lucide="file-text" class="w-4 h-4"></i> Unduh PDF + Gambar Diagram
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="bg-white/95 dark:bg-slate-900 p-5 rounded-2xl shadow-sm border border-indigo-100 dark:border-slate-800 space-y-5">
+                        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-100 dark:border-slate-800">
+                            <div>
+                                <h3 class="text-lg font-bold text-slate-800 dark:text-white">Peta Sosiogram Interaktif</h3>
+                                <p class="text-xs text-slate-500 dark:text-slate-400">Geser lingkaran siswa untuk merapikan posisi, klik simpul untuk melihat detail koneksi.</p>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2 no-print">
+                                <select id="sg-filter" onchange="drawSociogram()" class="px-3 py-1.5 bg-indigo-50/60 dark:bg-slate-800 border border-indigo-100 dark:border-slate-700 rounded-xl text-xs font-medium">
+                                    <option value="all">Semua Hubungan (+ dan -)</option>
+                                    <option value="positive">Hanya Pilihan Positif (+)</option>
+                                    <option value="negative">Hanya Penolakan (-)</option>
+                                    <option value="mutual">Hanya Saling Memilih (Klik)</option>
+                                </select>
+                                <select id="sg-layout" onchange="applySociogramLayout(this.value)" class="px-3 py-1.5 bg-indigo-50/60 dark:bg-slate-800 border border-indigo-100 dark:border-slate-700 rounded-xl text-xs font-medium">
+                                    <option value="target">Tata Letak Target</option>
+                                    <option value="circle">Tata Letak Melingkar</option>
+                                    <option value="force">Tata Letak Organik</option>
+                                </select>
+                                <button onclick="downloadSociogramImage()" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5">
+                                    <i data-lucide="image" class="w-3.5 h-3.5"></i> Simpan PNG
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-3 text-xs">
+                            <span class="font-semibold text-slate-600 dark:text-slate-300">Legenda Status:</span>
+                            <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-amber-400"></span> Star</span>
+                            <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-sky-400"></span> Average</span>
+                            <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-purple-400"></span> Neglected</span>
+                            <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-rose-500"></span> Rejected</span>
+                            <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-slate-300"></span> Isolate</span>
+                            <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-slate-800"></span> Controversial</span>
+                            <span class="ml-auto hidden sm:inline-flex items-center gap-3 text-[11px] text-slate-500">
+                                <span class="flex items-center gap-1"><span class="w-4 h-0.5 bg-indigo-600 inline-block"></span> Saling Memilih</span>
+                                <span class="flex items-center gap-1"><span class="w-4 h-0.5 bg-emerald-500 inline-block"></span> Memilih (+)</span>
+                                <span class="flex items-center gap-1"><span class="w-4 h-0.5 bg-rose-500 border-dashed border-t inline-block"></span> Menolak (-)</span>
+                            </span>
+                        </div>
+
+                        <div class="relative w-full h-[500px] bg-gradient-to-b from-slate-50 to-indigo-50/40 dark:from-slate-950 dark:to-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden" id="canvas-wrapper">
+                            <canvas id="sociogram-canvas" class="w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
+                            <div id="node-inspector" class="hidden absolute top-4 right-4 w-72 bg-white/95 dark:bg-slate-900/95 backdrop-blur p-4 rounded-xl shadow-lg border border-slate-200 dark:border-slate-700 text-xs space-y-2"></div>
+                        </div>
+
+                        <!-- PENJELASAN HASIL DIAGRAM VISUAL SOSIOGRAM -->
+                        <div id="sociogram-explanation-box" class="bg-gradient-to-r from-indigo-50/90 via-sky-50/80 to-purple-50/80 dark:from-slate-800/90 dark:to-slate-800/60 border border-indigo-200/80 dark:border-slate-700 rounded-2xl p-5 space-y-3">
+                            <div class="flex items-center gap-2 text-indigo-900 dark:text-indigo-300 font-bold text-sm">
+                                <i data-lucide="file-search" class="w-4 h-4 text-indigo-600 dark:text-indigo-400"></i>
+                                <span>Interpretasi & Penjelasan Hasil Visual Sosiogram</span>
+                            </div>
+                            <div id="sociogram-explanation-content" class="text-xs text-slate-700 dark:text-slate-300 space-y-2 leading-relaxed"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- VIEW 6: INDEKS, STATUS & IMPLIKASI BK -->
+                <section id="view-analysis" class="tab-view hidden space-y-6">
+                    <!-- Action Bar Per Menu -->
+                    <div class="bg-white/90 dark:bg-slate-900 border border-indigo-100 dark:border-slate-800 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 shadow-sm no-print">
+                        <div class="flex items-center gap-2 text-xs font-semibold text-indigo-900 dark:text-indigo-300">
+                            <span class="w-2.5 h-2.5 rounded-full bg-sky-500"></span>
+                            <span>Ekspor Tabel Indeks (CS, RS, CRS), Status & Rekomendasi BK:</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="exportCurrentViewExcel('analysis')" class="px-3.5 py-2 text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 border border-emerald-200 dark:border-emerald-800 rounded-xl transition flex items-center gap-1.5">
+                                <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Unduh Excel Analisis
+                            </button>
+                            <button onclick="exportCurrentViewPDF('analysis')" class="px-3.5 py-2 text-xs font-semibold text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-100 border border-rose-200 dark:border-rose-800 rounded-xl transition flex items-center gap-1.5">
+                                <i data-lucide="file-text" class="w-4 h-4"></i> Unduh PDF Analisis
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3" id="status-summary-cards"></div>
+
+                    <div class="bg-white/95 dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-indigo-100 dark:border-slate-800">
+                        <div class="mb-4">
+                            <h3 class="text-lg font-bold text-slate-800 dark:text-white">Tabel Indeks Sosiometri & Klasifikasi Status BK</h3>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">Perhitungan otomatis Choice Status (CS), Rejection Status (RS), dan Choice-Rejection Status (CRS).</p>
+                        </div>
+                        <div class="overflow-x-auto border border-slate-200 dark:border-slate-700 rounded-xl">
+                            <table class="w-full text-left border-collapse text-sm">
+                                <thead>
+                                    <tr class="bg-indigo-50/70 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase">
+                                        <th class="py-3 px-4">Kode & Nama</th>
+                                        <th class="py-3 px-3 text-center">Dipilih (+)</th>
+                                        <th class="py-3 px-3 text-center">Ditolak (-)</th>
+                                        <th class="py-3 px-3 text-center">Indeks CS</th>
+                                        <th class="py-3 px-3 text-center">Indeks RS</th>
+                                        <th class="py-3 px-3 text-center">Indeks CRS</th>
+                                        <th class="py-3 px-4">Status Sosiometri</th>
+                                        <th class="py-3 px-4 text-right no-print">Layanan BK</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="analysis-table-body" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- VIEW 7: PEMBENTUK KELOMPOK KERJA -->
+                <section id="view-groups" class="tab-view hidden space-y-6">
+                    <!-- Action Bar Per Menu -->
+                    <div class="bg-white/90 dark:bg-slate-900 border border-indigo-100 dark:border-slate-800 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 shadow-sm no-print">
+                        <div class="flex items-center gap-2 text-xs font-semibold text-indigo-900 dark:text-indigo-300">
+                            <span class="w-2.5 h-2.5 rounded-full bg-teal-500"></span>
+                            <span>Ekspor Hasil Pembagian Kelompok Kerja Efektif:</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="exportCurrentViewExcel('groups')" class="px-3.5 py-2 text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 border border-emerald-200 dark:border-emerald-800 rounded-xl transition flex items-center gap-1.5">
+                                <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Unduh Excel Kelompok
+                            </button>
+                            <button onclick="exportCurrentViewPDF('groups')" class="px-3.5 py-2 text-xs font-semibold text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-100 border border-rose-200 dark:border-rose-800 rounded-xl transition flex items-center gap-1.5">
+                                <i data-lucide="file-text" class="w-4 h-4"></i> Unduh PDF Kelompok
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="bg-white/95 dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-indigo-100 dark:border-slate-800">
+                        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-4 mb-6">
+                            <div>
+                                <h3 class="text-lg font-bold text-slate-800 dark:text-white">Pembentuk Kelompok Kerja Efektif</h3>
+                                <p class="text-xs text-slate-500 dark:text-slate-400">Membagi siswa secara proporsional agar siswa terisolasi/diabaikan terintegrasi dengan siswa populer (Star).</p>
+                            </div>
+                            <div class="flex items-center gap-3 no-print">
+                                <label class="text-xs font-semibold text-slate-600 dark:text-slate-300">Jumlah Kelompok:</label>
+                                <input type="number" id="group-count-input" min="2" max="15" value="3" class="w-16 px-3 py-2 bg-indigo-50/50 dark:bg-slate-800 border border-indigo-200 dark:border-slate-700 rounded-xl text-sm font-bold text-center">
+                                <button onclick="generateSmartGroups()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl transition flex items-center gap-1.5">
+                                    <i data-lucide="wand-2" class="w-4 h-4"></i> Susun Kelompok
+                                </button>
+                            </div>
+                        </div>
+                        <div id="generated-groups-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+                    </div>
+                </section>
+
+            </main>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         MAIN APPLICATION LOGIC
+         ===================================================================== -->
+    <script>
+        let appState = {
+            config: {
+                groupName: 'Kelas XI IPA 2',
+                posQuestion: 'Siapa teman yang paling kamu inginkan untuk diajak bekerja sama dalam kelompok belajar?',
+                negQuestion: 'Siapa teman yang kurang kamu harapkan untuk berada dalam satu kelompok kerja?',
+                maxPos: 3,
+                maxNeg: 2
+            },
+            members: [],
+            responses: {},
+            activeRespondentId: null,
+            selectedNodeId: null
+        };
+
+        let isSidebarOpen = true;
+        let isDarkMode = true;
+        let lastGeneratedGroups = [];
+
+        const STATUS_DETAILS = {
+            'Star': {
+                label: 'Star (Bintang / Populer)',
+                emoji: '🌟',
+                color: '#f59e0b',
+                bgBadge: 'bg-amber-100 text-amber-800 border-amber-300 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800',
+                characteristics: [
+                    'Mendapatkan banyak pilihan positif dari anggota kelompok.',
+                    'Disukai, sering dijadikan teman kerja atau bermain.',
+                    'Memiliki keterampilan sosial dan empati yang tinggi.',
+                    'Cenderung menjadi pusat perhatian dan panutan dalam kelompok.',
+                    'Mampu beradaptasi dan berkomunikasi dengan sangat baik.'
+                ],
+                implications: [
+                    'Potensial diberdayakan sebagai peer counselor (konselor sebaya) atau ketua kelompok.',
+                    'Perlu diberikan bimbingan agar tetap rendah hati dan tidak mendominasi secara negatif.',
+                    'Dapat dilibatkan untuk merangkul teman yang terisolasi atau pemalu.'
+                ]
+            },
+            'Average': {
+                label: 'Average (Rata-rata)',
+                emoji: '🟡',
+                color: '#0ea5e9',
+                bgBadge: 'bg-sky-100 text-sky-800 border-sky-300 dark:bg-sky-950 dark:text-sky-300 dark:border-sky-800',
+                characteristics: [
+                    'Mendapat pilihan positif dalam jumlah sedang (kisaran rata-rata kelas).',
+                    'Tidak terlalu dominan, tetapi juga tidak terpinggirkan.',
+                    'Dapat berfungsi dan bekerja sama dengan baik dalam kelompok.',
+                    'Memiliki interaksi sosial yang cukup stabil dan sehat.'
+                ],
+                implications: [
+                    'Perlu dorongan untuk mengembangkan potensi kepemimpinan dan kepercayaan diri.',
+                    'Sangat efektif dijadikan jembatan penghubung antara siswa populer (Star) dan siswa terisolasi.'
+                ]
+            },
+            'Neglected': {
+                label: 'Neglected (Diabaikan)',
+                emoji: '🟣',
+                color: '#a855f7',
+                bgBadge: 'bg-purple-100 text-purple-800 border-purple-300 dark:bg-purple-950 dark:text-purple-300 dark:border-purple-800',
+                characteristics: [
+                    'Tidak dipilih (atau sangat sedikit dipilih) dan juga jarang memilih orang lain.',
+                    'Kurang terlihat dalam dinamika sosial kelompok sehari-hari.',
+                    'Cenderung pemalu, tertutup (introvert), atau kurang percaya diri.',
+                    'Tidak memiliki masalah perilaku sosial, namun cenderung pasif.'
+                ],
+                implications: [
+                    'Perlu diberikan perhatian khusus untuk membangun rasa percaya diri dan inisiatif sosial.',
+                    'Dibina melalui kegiatan kolaboratif terstruktur (kelompok kecil) untuk meningkatkan keterlibatan.'
+                ]
+            },
+            'Rejected': {
+                label: 'Rejected (Ditolak)',
+                emoji: '🟥',
+                color: '#f43f5e',
+                bgBadge: 'bg-rose-100 text-rose-800 border-rose-300 dark:bg-rose-950 dark:text-rose-300 dark:border-rose-800',
+                characteristics: [
+                    'Mendapatkan banyak pilihan negatif (penolakan) dari anggota kelompok.',
+                    'Cenderung menunjukkan perilaku yang dianggap mengganggu, agresif, atau kurang kooperatif.',
+                    'Sering dijauhi atau dihindari dalam kegiatan kelompok.',
+                    'Berpotensi memiliki kesulitan regulasi emosi atau keterampilan sosial.'
+                ],
+                implications: [
+                    'Memerlukan penanganan konseling individual secara intensif dan empatik.',
+                    'Diberikan pelatihan keterampilan sosial (Social Skills Training) dan manajemen emosi.',
+                    'Perlu kolaborasi dengan wali kelas, guru mata pelajaran, dan orang tua.'
+                ]
+            },
+            'Isolate': {
+                label: 'Isolate (Terisolasi)',
+                emoji: '⚪',
+                color: '#94a3b8',
+                bgBadge: 'bg-slate-200 text-slate-800 border-slate-400 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-600',
+                characteristics: [
+                    'Tidak mendapatkan pilihan positif maupun negatif sama sekali dari siapa pun (0 pemilih).',
+                    'Bisa disebabkan karena baru bergabung, sangat pendiam, atau kurang dikenal.',
+                    'Tingkat kesendirian tinggi, berisiko memicu perasaan tidak diterima atau kecemasan sosial.'
+                ],
+                implications: [
+                    'Menjadi prioritas utama dalam program pengembangan sosial BK.',
+                    'Pendekatan konseling individual yang hangat untuk menggali hambatan interaksi.',
+                    'Dipasangkan dengan siswa ramah (Star/Average) dalam aktivitas kelompok yang menyenangkan.'
+                ]
+            },
+            'Controversial': {
+                label: 'Controversial (Kontroversial)',
+                emoji: '⚫',
+                color: '#1e293b',
+                bgBadge: 'bg-slate-800 text-white border-slate-900 dark:bg-slate-700 dark:text-white dark:border-slate-500',
+                characteristics: [
+                    'Mendapatkan banyak pilihan positif dan banyak penolakan sekaligus.',
+                    'Individu cenderung dominan, sangat asertif, atau vokal.',
+                    'Disukai oleh lingkaran dekatnya namun kurang disukai oleh kelompok lain.',
+                    'Memiliki karakter kuat namun dinamika sosialnya terpolarisasi.'
+                ],
+                implications: [
+                    'Perlu eksplorasi mendalam mengenai perilaku apa yang memicu penerimaan dan penolakan.',
+                    'Dilatih dalam komunikasi asertif yang santun, empati, dan toleransi.',
+                    'Diarahkan agar pengaruh kuatnya bersifat konstruktif bagi seluruh kelas.'
+                ]
+            }
+        };
+
+        window.onload = function() {
+            lucide.createIcons();
+            syncConfigInputs();
+            setupCanvasInteractions();
+            setupExcelDragAndDrop();
+            refreshAllViews();
+            window.addEventListener('resize', () => {
+                if (!document.getElementById('view-sociogram').classList.contains('hidden')) {
+                    resizeCanvas();
+                    drawSociogram();
+                }
+            });
+        };
+
+        // =====================================================================
+        // TEMA GELAP & TERANG
+        // =====================================================================
+        function toggleTheme() {
+            isDarkMode = !isDarkMode;
+            const htmlEl = document.documentElement;
+            const iconEl = document.getElementById('theme-icon');
+            const labelEl = document.getElementById('theme-label');
+
+            if (isDarkMode) {
+                htmlEl.classList.add('dark');
+                iconEl.setAttribute('data-lucide', 'sun');
+                labelEl.textContent = 'Mode Terang';
+            } else {
+                htmlEl.classList.remove('dark');
+                iconEl.setAttribute('data-lucide', 'moon');
+                labelEl.textContent = 'Mode Gelap';
+            }
+            lucide.createIcons();
+            if (!document.getElementById('view-sociogram').classList.contains('hidden')) {
+                drawSociogram();
+            }
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = {
+                info: 'bg-slate-800 text-white',
+                success: 'bg-emerald-600 text-white',
+                warning: 'bg-amber-600 text-white',
+                error: 'bg-rose-600 text-white'
+            };
+            toast.className = `${colors[type]} px-4 py-3 rounded-xl shadow-lg text-xs font-medium flex items-center gap-2 pointer-events-auto transition-all duration-300 translate-y-2 opacity-0`;
+            toast.innerHTML = `<span>${message}</span>`;
+            container.appendChild(toast);
+            requestAnimationFrame(() => toast.classList.remove('translate-y-2', 'opacity-0'));
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        // =====================================================================
+        // 1. SIDEBAR TOGGLE & NAVIGASI TAB
+        // =====================================================================
+        function toggleSidebar() {
+            const sidebar = document.getElementById('app-sidebar');
+            const backdrop = document.getElementById('sidebar-backdrop');
+            const openBtn = document.getElementById('header-open-sidebar-btn');
+            isSidebarOpen = !isSidebarOpen;
+
+            if (isSidebarOpen) {
+                sidebar.classList.remove('-ml-72', 'hidden');
+                openBtn.classList.add('lg:hidden');
+                if (window.innerWidth < 1024) backdrop.classList.remove('hidden');
+            } else {
+                sidebar.classList.add('-ml-72');
+                openBtn.classList.remove('lg:hidden');
+                backdrop.classList.add('hidden');
+            }
+
+            setTimeout(() => {
+                if (!document.getElementById('view-sociogram').classList.contains('hidden')) {
+                    resizeCanvas();
+                    drawSociogram();
+                }
+            }, 320);
+        }
+
+        const TAB_TITLES = {
+            'setup': 'Kriteria & Daftar Siswa',
+            'import': 'Import Excel & Google Form',
+            'survey': 'Cek / Edit Input Manual',
+            'matrix': 'Matriks Sosiometri',
+            'sociogram': 'Visualisasi Sosiogram',
+            'analysis': 'Indeks, Status & BK',
+            'groups': 'Pembentuk Kelompok'
+        };
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('.nav-item').forEach(btn => {
+                btn.classList.remove('bg-indigo-600', 'text-white', 'font-semibold', 'shadow-sm');
+                btn.classList.add('text-slate-700', 'dark:text-slate-300', 'font-medium');
+            });
+
+            document.getElementById(`view-${tabId}`).classList.remove('hidden');
+            const activeNav = document.getElementById(`nav-${tabId}`);
+            if (activeNav) {
+                activeNav.classList.remove('text-slate-700', 'dark:text-slate-300', 'font-medium');
+                activeNav.classList.add('bg-indigo-600', 'text-white', 'font-semibold', 'shadow-sm');
+            }
+
+            document.getElementById('header-page-title').textContent = TAB_TITLES[tabId] || '';
+
+            if (window.innerWidth < 1024 && isSidebarOpen) {
+                toggleSidebar();
+            }
+
+            if (tabId === 'sociogram') {
+                setTimeout(() => {
+                    resizeCanvas();
+                    if (appState.members.some(m => typeof m.x !== 'number')) {
+                        applySociogramLayout('target');
+                    } else {
+                        drawSociogram();
+                    }
+                    renderSociogramExplanation();
+                }, 50);
+            } else if (tabId === 'groups') {
+                generateSmartGroups();
+            }
+        }
+
+        // =====================================================================
+        // 2. MANAJEMEN KONFIGURASI & DAFTAR SISWA
+        // =====================================================================
+        function syncConfigInputs() {
+            document.getElementById('cfg-group-name').value = appState.config.groupName;
+            document.getElementById('cfg-pos-question').value = appState.config.posQuestion;
+            document.getElementById('cfg-neg-question').value = appState.config.negQuestion;
+            document.getElementById('cfg-max-pos').value = appState.config.maxPos;
+            document.getElementById('cfg-max-neg').value = appState.config.maxNeg;
+            document.getElementById('sidebar-class-name').textContent = appState.config.groupName;
+        }
+
+        function updateConfig() {
+            appState.config.groupName = document.getElementById('cfg-group-name').value.trim() || 'Kelas';
+            appState.config.posQuestion = document.getElementById('cfg-pos-question').value.trim();
+            appState.config.negQuestion = document.getElementById('cfg-neg-question').value.trim();
+            appState.config.maxPos = Math.max(0, parseInt(document.getElementById('cfg-max-pos').value) || 0);
+            appState.config.maxNeg = Math.max(0, parseInt(document.getElementById('cfg-max-neg').value) || 0);
+            document.getElementById('sidebar-class-name').textContent = appState.config.groupName;
+            refreshAllViews();
+        }
+
+        function addMember() {
+            const nameInput = document.getElementById('new-member-name');
+            const genderInput = document.getElementById('new-member-gender');
+            const name = nameInput.value.trim();
+
+            if (!name) {
+                showToast('Masukkan nama siswa terlebih dahulu.', 'warning');
+                return;
+            }
+
+            const nextNum = appState.members.length + 1;
+            const code = 'S' + String(nextNum).padStart(2, '0');
+            const id = 'm_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+
+            appState.members.push({
+                id,
+                code,
+                name,
+                gender: genderInput.value,
+                submitted: false
+            });
+            appState.responses[id] = { positive: [], negative: [] };
+
+            if (!appState.activeRespondentId) appState.activeRespondentId = id;
+            nameInput.value = '';
+
+            applySociogramLayout('target');
+            refreshAllViews();
+            showToast(`${name} (${code}) ditambahkan.`, 'success');
+        }
+
+        function bulkAddMembers() {
+            const raw = document.getElementById('bulk-names').value.trim();
+            if (!raw) return;
+            const lines = raw.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+            lines.forEach(name => {
+                const nextNum = appState.members.length + 1;
+                const code = 'S' + String(nextNum).padStart(2, '0');
+                const id = 'm_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5);
+                appState.members.push({
+                    id,
+                    code,
+                    name,
+                    gender: 'L',
+                    submitted: false
+                });
+                appState.responses[id] = { positive: [], negative: [] };
+            });
+            document.getElementById('bulk-names').value = '';
+            if (!appState.activeRespondentId && appState.members.length > 0) {
+                appState.activeRespondentId = appState.members[0].id;
+            }
+            applySociogramLayout('target');
+            refreshAllViews();
+            showToast(`${lines.length} siswa berhasil ditambahkan.`, 'success');
+        }
+
+        function removeMember(id) {
+            appState.members = appState.members.filter(m => m.id !== id);
+            delete appState.responses[id];
+            Object.keys(appState.responses).forEach(rId => {
+                appState.responses[rId].positive = appState.responses[rId].positive.filter(t => t !== id);
+                appState.responses[rId].negative = appState.responses[rId].negative.filter(t => t !== id);
+            });
+            appState.members.forEach((m, idx) => {
+                m.code = 'S' + String(idx + 1).padStart(2, '0');
+            });
+            if (appState.activeRespondentId === id) {
+                appState.activeRespondentId = appState.members[0]?.id || null;
+            }
+            refreshAllViews();
+            showToast('Siswa dihapus.', 'info');
+        }
+
+        function clearAllStudents() {
+            appState.members = [];
+            appState.responses = {};
+            appState.activeRespondentId = null;
+            refreshAllViews();
+            showToast('Daftar siswa dikosongkan.', 'warning');
+        }
+
+        function resetAllData() {
+            clearAllStudents();
+            showToast('Seluruh data kelas berhasil direset.', 'info');
+        }
+
+        function renderMemberTable() {
+            const tbody = document.getElementById('member-table-body');
+            const filledCount = appState.members.filter(m => {
+                const r = appState.responses[m.id] || { positive: [], negative: [] };
+                return m.submitted || r.positive.length > 0 || r.negative.length > 0;
+            }).length;
+
+            document.getElementById('sidebar-student-count').textContent = `${appState.members.length} Anggota Terdaftar`;
+            document.getElementById('sidebar-filled-badge').textContent = `${filledCount} / ${appState.members.length} Siswa`;
+
+            if (appState.members.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400">Belum ada siswa. Tambahkan manual atau upload langsung dari Excel!</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = appState.members.map(m => {
+                const resp = appState.responses[m.id] || { positive: [], negative: [] };
+                const isFilled = m.submitted || resp.positive.length > 0 || resp.negative.length > 0;
+                return `
+                    <tr class="hover:bg-indigo-50/40 dark:hover:bg-slate-800/60 transition">
+                        <td class="py-2 px-4 font-mono text-xs font-bold text-indigo-600 dark:text-indigo-400">${m.code}</td>
+                        <td class="py-2 px-4 font-semibold text-slate-800 dark:text-slate-100">${m.name}</td>
+                        <td class="py-2 px-4">
+                            <span class="px-2 py-0.5 rounded text-xs font-medium ${m.gender === 'L' ? 'bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300' : 'bg-pink-50 dark:bg-pink-950 text-pink-700 dark:text-pink-300'}">${m.gender}</span>
+                        </td>
+                        <td class="py-2 px-4">
+                            ${isFilled 
+                                ? `<span class="inline-flex items-center gap-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400"><i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> Terisi</span>`
+                                : `<span class="inline-flex items-center gap-1 text-xs text-slate-400">Kosong</span>`
+                            }
+                        </td>
+                        <td class="py-2 px-4 text-right no-print">
+                            <button onclick="removeMember('${m.id}')" class="p-1 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950 transition">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // =====================================================================
+        // 3. TEMPLATE EXCEL, UPLOAD EXCEL & SINKRONISASI GOOGLE FORM
+        // =====================================================================
+        function downloadExcelTemplate() {
+            const wb = XLSX.utils.book_new();
+            const maxP = Math.max(1, appState.config.maxPos || 3);
+            const maxN = Math.max(0, appState.config.maxNeg || 2);
+
+            // Header Dinamis sesuai P dan T
+            const headers = ['Kode', 'Nama Siswa', 'Gender (L/P)'];
+            for (let i = 1; i <= maxP; i++) headers.push(`Pilihan Positif ${i}`);
+            for (let i = 1; i <= maxN; i++) headers.push(`Pilihan Penolakan ${i}`);
+
+            const rows = [headers];
+
+            if (appState.members.length > 0) {
+                appState.members.forEach(m => {
+                    const resp = appState.responses[m.id] || { positive: [], negative: [] };
+                    const row = [m.code, m.name, m.gender];
+                    for (let i = 0; i < maxP; i++) {
+                        const target = appState.members.find(x => x.id === resp.positive[i]);
+                        row.push(target ? target.name : '');
+                    }
+                    for (let i = 0; i < maxN; i++) {
+                        const target = appState.members.find(x => x.id === resp.negative[i]);
+                        row.push(target ? target.name : '');
+                    }
+                    rows.push(row);
+                });
+            } else {
+                // Contoh baris panduan jika kelas masih kosong
+                rows.push(['S01', 'Alya Putri', 'P', 'Bagas Pratama', 'Citra Kirana', '', 'Dimas Anggara', '']);
+                rows.push(['S02', 'Bagas Pratama', 'L', 'Alya Putri', '', '', '', '']);
+                rows.push(['S03', 'Citra Kirana', 'P', 'Alya Putri', 'Bagas Pratama', '', '', '']);
+                rows.push(['S04', 'Dimas Anggara', 'L', 'Bagas Pratama', '', '', 'Alya Putri', '']);
+            }
+
+            const wsData = XLSX.utils.aoa_to_sheet(rows);
+            XLSX.utils.book_append_sheet(wb, wsData, 'Input_Sosiometri');
+
+            // Sheet 2: Petunjuk Pengisian
+            const guideRows = [
+                ['PETUNJUK PENGISIAN TEMPLATE SOSIOMETRI'],
+                ['1. Isi kolom "Pilihan Positif" dan "Pilihan Penolakan" dengan Nama Siswa atau Kode Siswa (misal: S01).'],
+                ['2. Pastikan penulisan nama sesuai dengan kolom "Nama Siswa" (huruf besar/kecil tidak masalah).'],
+                ['3. Jika satu sel berisi beberapa nama (misal hasil dari Google Form), pisahkan dengan tanda koma (,).'],
+                ['4. Setelah selesai diisi, simpan file ini lalu upload kembali ke menu "Import Excel & Google Form".']
+            ];
+            const wsGuide = XLSX.utils.aoa_to_sheet(guideRows);
+            XLSX.utils.book_append_sheet(wb, wsGuide, 'Petunjuk');
+
+            XLSX.writeFile(wb, `Template_Sosiometri_${appState.config.groupName.replace(/\s+/g, '_')}.xlsx`);
+            showToast('Template Excel (.xlsx) berhasil diunduh!', 'success');
+        }
+
+        function setupExcelDragAndDrop() {
+            const dropzone = document.getElementById('excel-dropzone');
+            if (!dropzone) return;
+
+            ['dragenter', 'dragover'].forEach(evt => {
+                dropzone.addEventListener(evt, e => {
+                    e.preventDefault();
+                    dropzone.classList.add('border-indigo-500', 'bg-indigo-50/70');
+                });
+            });
+            ['dragleave', 'drop'].forEach(evt => {
+                dropzone.addEventListener(evt, e => {
+                    e.preventDefault();
+                    dropzone.classList.remove('border-indigo-500', 'bg-indigo-50/70');
+                });
+            });
+            dropzone.addEventListener('drop', e => {
+                const file = e.dataTransfer.files[0];
+                if (file) processSpreadsheetFile(file);
+            });
+        }
+
+        function handleExcelUpload(event) {
+            const file = event.target.files[0];
+            if (file) {
+                processSpreadsheetFile(file);
+                event.target.value = '';
+            }
+        }
+
+        function processSpreadsheetFile(file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                    const jsonRows = XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
+                    importParsedRowsToSociometry(jsonRows);
+                } catch (err) {
+                    console.error(err);
+                    showToast('Gagal membaca file Excel. Pastikan format file valid.', 'error');
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        async function syncFromGoogleSheetCSV() {
+            const url = document.getElementById('gsheet-csv-url').value.trim();
+            if (!url || !url.startsWith('http')) {
+                showToast('Masukkan tautan CSV Google Sheets yang valid.', 'warning');
+                return;
+            }
+            try {
+                showToast('Mengambil data dari Google Sheets...', 'info');
+                const response = await fetch(url);
+                if (!response.ok) throw new Error('Network error');
+                const csvText = await response.text();
+                const workbook = XLSX.read(csvText, { type: 'string' });
+                const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                const jsonRows = XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
+                importParsedRowsToSociometry(jsonRows);
+            } catch (err) {
+                console.error(err);
+                showToast('Gagal menarik data. Pastikan Google Sheets sudah di-Publish ke Web sebagai CSV.', 'error');
+            }
+        }
+
+        // Parser Cerdas: Mendukung Format Template Excel maupun Format Export Google Form
+        function importParsedRowsToSociometry(rows) {
+            if (!rows || rows.length === 0) {
+                showToast('File kosong atau tidak memiliki baris data.', 'warning');
+                return;
+            }
+
+            const headers = Object.keys(rows[0]);
+            // Deteksi kolom nama pengisi (mendukung "Nama Siswa", "Nama Lengkap", "Nama", dll)
+            const nameCol = headers.find(h => /nama/i.test(h) && !/pilih|tolak|positif|negatif/i.test(h)) || headers[1] || headers[0];
+            const codeCol = headers.find(h => /^kode$/i.test(h.trim()));
+            const genderCol = headers.find(h => /gender|jenis kelamin|l\/p/i.test(h));
+
+            // Deteksi kolom pilihan positif & negatif
+            const posCols = headers.filter(h => /positif|pilih|ingin|suka|bekerja sama/i.test(h) && !/tidak|kurang|tolak|negatif/i.test(h));
+            const negCols = headers.filter(h => /negatif|tolak|tidak ingin|kurang|hindari/i.test(h));
+
+            // 1. Pastikan seluruh nama responden terdaftar di appState.members
+            rows.forEach((row, idx) => {
+                const rawName = String(row[nameCol] || '').trim();
+                if (!rawName) return;
+
+                let existing = appState.members.find(m => m.name.toLowerCase() === rawName.toLowerCase());
+                if (!existing) {
+                    const nextNum = appState.members.length + 1;
+                    const code = (codeCol && row[codeCol]) ? String(row[codeCol]).trim() : ('S' + String(nextNum).padStart(2, '0'));
+                    const genderRaw = genderCol ? String(row[genderCol]).trim().toUpperCase() : 'L';
+                    const gender = genderRaw.startsWith('P') ? 'P' : 'L';
+                    const id = 'm_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).substr(2, 4);
+
+                    existing = { id, code, name: rawName, gender, submitted: true };
+                    appState.members.push(existing);
+                    appState.responses[id] = { positive: [], negative: [] };
+                }
+            });
+
+            // Fungsi pencari ID siswa berdasarkan Kode ("S01") atau Nama ("Alya Putri" / "S01 - Alya Putri")
+            const findStudentIdByToken = (token) => {
+                const clean = token.trim().toLowerCase();
+                if (!clean) return null;
+                // Cek cocok persis kode atau nama
+                let match = appState.members.find(m => m.code.toLowerCase() === clean || m.name.toLowerCase() === clean);
+                if (match) return match.id;
+                // Cek format gabungan seperti "S01 - Alya Putri" atau nama depan
+                match = appState.members.find(m => clean.includes(m.name.toLowerCase()) || m.name.toLowerCase().includes(clean));
+                return match ? match.id : null;
+            };
+
+            // 2. Petakan pilihan positif dan penolakan setiap siswa
+            let importedCount = 0;
+            rows.forEach(row => {
+                const rawName = String(row[nameCol] || '').trim();
+                if (!rawName) return;
+                const respondent = appState.members.find(m => m.name.toLowerCase() === rawName.toLowerCase());
+                if (!respondent) return;
+
+                const posIds = [];
+                posCols.forEach(col => {
+                    const cellVal = String(row[col] || '');
+                    // Mendukung multi-pilihan dipisah koma (hasil checkbox Google Form) atau 1 kolom 1 nama (template Excel)
+                    cellVal.split(/[,;\n]+/).forEach(token => {
+                        const targetId = findStudentIdByToken(token);
+                        if (targetId && targetId !== respondent.id && !posIds.includes(targetId)) {
+                            posIds.push(targetId);
+                        }
+                    });
+                });
+
+                const negIds = [];
+                negCols.forEach(col => {
+                    const cellVal = String(row[col] || '');
+                    cellVal.split(/[,;\n]+/).forEach(token => {
+                        const targetId = findStudentIdByToken(token);
+                        if (targetId && targetId !== respondent.id && !negIds.includes(targetId) && !posIds.includes(targetId)) {
+                            negIds.push(targetId);
+                        }
+                    });
+                });
+
+                appState.responses[respondent.id] = { positive: posIds, negative: negIds };
+                respondent.submitted = true;
+                importedCount++;
+            });
+
+            applySociogramLayout('target');
+            refreshAllViews();
+            switchTab('analysis');
+            showToast(`Berhasil mengolah data ${importedCount} siswa! Hasil matriks & sosiogram siap dilihat.`, 'success');
+        }
+
+        function openGoogleFormGuideModal() {
+            const overlay = document.getElementById('modal-overlay');
+            const box = document.getElementById('modal-box');
+            const studentListText = appState.members.length > 0
+                ? appState.members.map(m => m.name).join('\n')
+                : 'Alya Putri\nBagas Pratama\nCitra Kirana\nDimas Anggara';
+
+            box.innerHTML = `
+                <div class="flex items-start justify-between border-b border-slate-100 pb-3 mb-4">
+                    <div>
+                        <span class="px-2.5 py-1 bg-purple-100 text-purple-800 rounded-lg text-xs font-bold">Template Google Formulir</span>
+                        <h3 class="text-lg font-bold text-slate-900 mt-1">Struktur Pertanyaan Google Form Sosiometri</h3>
+                    </div>
+                    <button onclick="closeModal()" class="p-2 text-slate-400 hover:text-slate-700 rounded-lg bg-slate-100">✕</button>
+                </div>
+
+                <div class="space-y-4 text-xs text-slate-700">
+                    <p>Buatlah 3 pertanyaan berikut di <strong>forms.google.com</strong> agar format kolom Google Sheets otomatis terbaca oleh aplikasi ini:</p>
+                    
+                    <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-1">
+                        <p class="font-bold text-slate-900">Pertanyaan 1 (Tipe: Dropdown)</p>
+                        <p class="text-indigo-700 font-semibold">Judul: Nama Lengkap Siswa</p>
+                        <p class="text-slate-500">Salin daftar nama siswa di bawah ini lalu tempel langsung ke Opsi 1 Google Form:</p>
+                        <textarea readonly rows="4" class="w-full p-2 mt-1 bg-white border border-slate-200 rounded-lg font-mono text-[11px]">${studentListText}</textarea>
+                    </div>
+
+                    <div class="p-3 bg-emerald-50/60 border border-emerald-200 rounded-xl space-y-1">
+                        <p class="font-bold text-emerald-900">Pertanyaan 2 (Tipe: Kotak Centang / Checkboxes)</p>
+                        <p class="text-emerald-700 font-semibold">Judul: Pilihan Positif - ${appState.config.posQuestion}</p>
+                        <p class="text-slate-600">Atur validasi jawaban: <em>Pilih maksimal ${appState.config.maxPos || 3} opsi</em>. Tempel daftar nama siswa yang sama.</p>
+                    </div>
+
+                    <div class="p-3 bg-rose-50/60 border border-rose-200 rounded-xl space-y-1">
+                        <p class="font-bold text-rose-900">Pertanyaan 3 (Tipe: Kotak Centang / Checkboxes)</p>
+                        <p class="text-rose-700 font-semibold">Judul: Pilihan Penolakan - ${appState.config.negQuestion}</p>
+                        <p class="text-slate-600">Atur validasi jawaban: <em>Pilih maksimal ${appState.config.maxNeg} opsi</em>. Tempel daftar nama siswa yang sama.</p>
+                    </div>
+                </div>
+            `;
+            overlay.classList.remove('hidden');
+            overlay.classList.add('flex');
+        }
+
+        // =====================================================================
+        // 4. CEK / EDIT INPUT MANUAL ANGKET
+        // =====================================================================
+        function selectRespondent(id) {
+            appState.activeRespondentId = id;
+            renderSurveyView();
+        }
+
+        function toggleChoiceTeacher(respondentId, targetId, type) {
+            if (!appState.responses[respondentId]) {
+                appState.responses[respondentId] = { positive: [], negative: [] };
+            }
+            const resp = appState.responses[respondentId];
+            const maxLimit = type === 'positive' ? appState.config.maxPos : appState.config.maxNeg;
+
+            const idx = resp[type].indexOf(targetId);
+            if (idx > -1) {
+                resp[type].splice(idx, 1);
+            } else {
+                if (maxLimit > 0 && resp[type].length >= maxLimit) {
+                    showToast(`Maksimal ${maxLimit} pilihan ${type === 'positive' ? 'positif' : 'penolakan'}!`, 'warning');
+                    return;
+                }
+                const oppositeType = type === 'positive' ? 'negative' : 'positive';
+                const oppIdx = resp[oppositeType].indexOf(targetId);
+                if (oppIdx > -1) resp[oppositeType].splice(oppIdx, 1);
+                resp[type].push(targetId);
+            }
+            const member = appState.members.find(m => m.id === respondentId);
+            if (member) member.submitted = true;
+            refreshAllViews();
+        }
+
+        function renderSurveyView() {
+            const listEl = document.getElementById('respondent-list');
+            const formEl = document.getElementById('active-survey-form');
+
+            const filledCount = appState.members.filter(m => {
+                const r = appState.responses[m.id] || { positive: [], negative: [] };
+                return m.submitted || r.positive.length > 0 || r.negative.length > 0;
+            }).length;
+            document.getElementById('survey-progress-count').textContent = `${filledCount}/${appState.members.length}`;
+
+            if (appState.members.length === 0) {
+                listEl.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">Belum ada siswa.</div>`;
+                formEl.innerHTML = `<div class="p-10 text-center text-sm text-slate-400">Tambahkan siswa atau upload file Excel terlebih dahulu.</div>`;
+                return;
+            }
+
+            if (!appState.activeRespondentId || !appState.members.find(m => m.id === appState.activeRespondentId)) {
+                appState.activeRespondentId = appState.members[0].id;
+            }
+
+            listEl.innerHTML = appState.members.map(m => {
+                const isActive = m.id === appState.activeRespondentId;
+                const resp = appState.responses[m.id] || { positive: [], negative: [] };
+                return `
+                    <button onclick="selectRespondent('${m.id}')" class="w-full text-left px-4 py-3 flex items-center justify-between transition ${isActive ? 'bg-indigo-50 dark:bg-indigo-950/60 border-l-4 border-indigo-600' : 'hover:bg-slate-50 dark:hover:bg-slate-800/60'}">
+                        <div>
+                            <span class="text-xs font-mono font-bold ${isActive ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-400'}">${m.code}</span>
+                            <p class="text-sm font-semibold ${isActive ? 'text-indigo-950 dark:text-white' : 'text-slate-700 dark:text-slate-300'}">${m.name}</p>
+                        </div>
+                        <div class="flex items-center gap-1.5 text-xs">
+                            <span class="px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 font-semibold">+${resp.positive.length}</span>
+                            ${appState.config.maxNeg > 0 ? `<span class="px-2 py-0.5 rounded bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 font-semibold">-${resp.negative.length}</span>` : ''}
+                        </div>
+                    </button>
+                `;
+            }).join('');
+
+            const activeMember = appState.members.find(m => m.id === appState.activeRespondentId);
+            const activeResp = appState.responses[activeMember.id] || { positive: [], negative: [] };
+            const peers = appState.members.filter(m => m.id !== activeMember.id);
+
+            formEl.innerHTML = `
+                <div class="mb-5 pb-4 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
+                    <div>
+                        <span class="text-xs font-bold uppercase text-indigo-600 dark:text-indigo-400">Detail Jawaban Siswa</span>
+                        <h4 class="text-lg font-bold text-slate-900 dark:text-white">${activeMember.code} — ${activeMember.name}</h4>
+                    </div>
+                    <div class="text-right text-xs text-slate-500 dark:text-slate-400">
+                        <p>Batas Kriteria: <strong>${appState.config.maxPos}+ / ${appState.config.maxNeg}-</strong></p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <div class="bg-white dark:bg-slate-900 p-4 rounded-xl border border-emerald-200 dark:border-emerald-900">
+                        <span class="text-xs font-bold text-emerald-700 dark:text-emerald-400 uppercase block mb-2">Pilihan Positif (${activeResp.positive.length}/${appState.config.maxPos || '∞'})</span>
+                        <div class="space-y-1.5 max-h-72 overflow-y-auto pr-1">
+                            ${peers.map(p => {
+                                const selected = activeResp.positive.includes(p.id);
+                                return `
+                                    <button onclick="toggleChoiceTeacher('${activeMember.id}', '${p.id}', 'positive')" class="w-full px-3 py-2 rounded-lg text-left text-xs font-medium flex items-center justify-between border transition ${selected ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-emerald-50'}">
+                                        <span><strong>${p.code}</strong> - ${p.name}</span>
+                                        ${selected ? '✓' : '+'}
+                                    </button>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+
+                    <div class="bg-white dark:bg-slate-900 p-4 rounded-xl border border-rose-200 dark:border-rose-900">
+                        <span class="text-xs font-bold text-rose-700 dark:text-rose-400 uppercase block mb-2">Penolakan (${activeResp.negative.length}/${appState.config.maxNeg})</span>
+                        ${appState.config.maxNeg === 0 
+                            ? `<div class="py-12 text-center text-xs text-slate-400">Nonaktif (T = 0)</div>`
+                            : `<div class="space-y-1.5 max-h-72 overflow-y-auto pr-1">
+                                ${peers.map(p => {
+                                    const selected = activeResp.negative.includes(p.id);
+                                    return `
+                                        <button onclick="toggleChoiceTeacher('${activeMember.id}', '${p.id}', 'negative')" class="w-full px-3 py-2 rounded-lg text-left text-xs font-medium flex items-center justify-between border transition ${selected ? 'bg-rose-600 text-white border-rose-600' : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-rose-50'}">
+                                            <span><strong>${p.code}</strong> - ${p.name}</span>
+                                            ${selected ? '✕' : '-'}
+                                        </button>
+                                    `;
+                                }).join('')}
+                            </div>`
+                        }
+                    </div>
+                </div>
+            `;
+        }
+
+        function autoFillRandomSurvey() {
+            if (appState.members.length < 3) {
+                showToast('Minimal butuh 3 siswa.', 'warning');
+                return;
+            }
+            const maxP = appState.config.maxPos > 0 ? appState.config.maxPos : 3;
+            const maxN = appState.config.maxNeg;
+
+            appState.members.forEach(m => {
+                const others = appState.members.filter(o => o.id !== m.id);
+                const shuffled = [...others].sort(() => 0.5 - Math.random());
+                const posCount = Math.floor(Math.random() * (maxP + 1));
+                const negCount = maxN > 0 ? Math.floor(Math.random() * (maxN + 1)) : 0;
+
+                appState.responses[m.id] = {
+                    positive: shuffled.slice(0, posCount).map(x => x.id),
+                    negative: shuffled.slice(posCount, posCount + negCount).map(x => x.id)
+                };
+                m.submitted = true;
+            });
+
+            applySociogramLayout('target');
+            refreshAllViews();
+            showToast('Simulasi jawaban angket selesai!', 'success');
+        }
+
+        // =====================================================================
+        // 5. DATA CONTOH UNTUK PENGUJIAN GURU BK
+        // =====================================================================
+        function populateSampleStudentsAndResponses() {
+            const sampleStudents = [
+                { id: 'm1', code: 'S01', name: 'Alya Putri', gender: 'P', submitted: true },
+                { id: 'm2', code: 'S02', name: 'Bagas Pratama', gender: 'L', submitted: true },
+                { id: 'm3', code: 'S03', name: 'Citra Kirana', gender: 'P', submitted: true },
+                { id: 'm4', code: 'S04', name: 'Dimas Anggara', gender: 'L', submitted: true },
+                { id: 'm5', code: 'S05', name: 'Eka Saputra', gender: 'L', submitted: true },
+                { id: 'm6', code: 'S06', name: 'Fani Rahmawati', gender: 'P', submitted: true },
+                { id: 'm7', code: 'S07', name: 'Galih Permana', gender: 'L', submitted: true },
+                { id: 'm8', code: 'S08', name: 'Hana Pertiwi', gender: 'P', submitted: true },
+                { id: 'm9', code: 'S09', name: 'Indra Lesmana', gender: 'L', submitted: true },
+                { id: 'm10', code: 'S10', name: 'Jihan Aulia', gender: 'P', submitted: true }
+            ];
+
+            appState.members = sampleStudents;
+            appState.responses = {
+                'm1': { positive: ['m10', 'm3', 'm6'], negative: ['m5'] },
+                'm2': { positive: ['m1', 'm4', 'm9'], negative: ['m5'] },
+                'm3': { positive: ['m1', 'm10', 'm6'], negative: ['m4', 'm5'] },
+                'm4': { positive: ['m2', 'm9', 'm1'], negative: ['m3', 'm5'] },
+                'm5': { positive: ['m4', 'm2'], negative: ['m3', 'm6'] },
+                'm6': { positive: ['m1', 'm3', 'm10'], negative: ['m5', 'm4'] },
+                'm7': { positive: ['m1', 'm2'], negative: [] },
+                'm8': { positive: [], negative: [] },
+                'm9': { positive: ['m4', 'm1', 'm10'], negative: ['m5'] },
+                'm10': { positive: ['m1', 'm6', 'm3'], negative: ['m4'] }
+            };
+            appState.activeRespondentId = 'm1';
+        }
+
+        function loadSampleDataForCurrentTeacher() {
+            populateSampleStudentsAndResponses();
+            applySociogramLayout('target');
+            refreshAllViews();
+            showToast('10 data contoh siswa & hasil angket berhasil dimuat!', 'success');
+        }
+
+        // =====================================================================
+        // 6. PERHITUNGAN INDEKS & KLASIFIKASI STATUS SOSIOMETRI
+        // =====================================================================
+        function calculateSociometryMetrics() {
+            const N = appState.members.length;
+            if (N === 0) return [];
+
+            const maxGivenPos = Math.max(...appState.members.map(m => (appState.responses[m.id]?.positive || []).length), 1);
+            const P = appState.config.maxPos > 0 ? appState.config.maxPos : maxGivenPos;
+            const T = appState.config.maxNeg > 0 ? appState.config.maxNeg : 0;
+            const Q = P + T;
+
+            const stats = appState.members.map(member => {
+                let posReceived = 0;
+                let negReceived = 0;
+                let mutualPos = 0;
+                const choosersPos = [];
+                const choosersNeg = [];
+                const myResp = appState.responses[member.id] || { positive: [], negative: [] };
+
+                appState.members.forEach(other => {
+                    if (other.id === member.id) return;
+                    const otherResp = appState.responses[other.id] || { positive: [], negative: [] };
+
+                    if (otherResp.positive.includes(member.id)) {
+                        posReceived++;
+                        choosersPos.push(other);
+                        if (myResp.positive.includes(other.id)) mutualPos++;
+                    }
+                    if (otherResp.negative.includes(member.id)) {
+                        negReceived++;
+                        choosersNeg.push(other);
+                    }
+                });
+
+                const cs = N > 1 ? posReceived / ((N - 1) * P) : 0;
+                const rs = (N > 1 && T > 0) ? negReceived / ((N - 1) * T) : 0;
+                const crs = (N > 1 && Q > 0) ? (posReceived - negReceived) / ((N - 1) * Q) : 0;
+
+                return {
+                    ...member,
+                    posReceived,
+                    negReceived,
+                    posGiven: myResp.positive.length,
+                    negGiven: myResp.negative.length,
+                    mutualPos,
+                    choosersPos,
+                    choosersNeg,
+                    cs,
+                    rs,
+                    crs,
+                    status: 'Average'
+                };
+            });
+
+            const avgPos = stats.reduce((sum, s) => sum + s.posReceived, 0) / N;
+            const avgNeg = stats.reduce((sum, s) => sum + s.negReceived, 0) / N;
+            const highPosThreshold = Math.max(avgPos * 1.4, avgPos + 1.2);
+            const highNegThreshold = Math.max(avgNeg * 1.4, avgNeg + 1.2);
+
+            stats.forEach(s => {
+                const totalReceived = s.posReceived + s.negReceived;
+                const totalGiven = s.posGiven + s.negGiven;
+
+                if (s.posReceived >= highPosThreshold && s.negReceived >= highNegThreshold) {
+                    s.status = 'Controversial';
+                } else if (s.posReceived >= highPosThreshold && s.negReceived < highNegThreshold) {
+                    s.status = 'Star';
+                } else if (s.negReceived >= highNegThreshold && s.posReceived < highPosThreshold) {
+                    s.status = 'Rejected';
+                } else if (totalReceived === 0 && totalGiven === 0) {
+                    s.status = 'Neglected';
+                } else if (s.posReceived === 0 && s.negReceived === 0 && totalGiven > 0) {
+                    s.status = 'Isolate';
+                } else if (s.posReceived <= 1 && totalGiven <= 1 && s.negReceived === 0 && avgPos >= 1.5) {
+                    s.status = 'Neglected';
+                } else {
+                    s.status = 'Average';
+                }
+            });
+
+            return stats;
+        }
+
+        // =====================================================================
+        // 8. RENDER MATRIKS, ANALISIS, KELOMPOK & SOSIOGRAM
+        // =====================================================================
+        function renderMatrixView() {
+            const table = document.getElementById('sociometry-matrix-table');
+            const members = appState.members;
+            if (members.length === 0) {
+                table.innerHTML = `<tr><td class="p-8 text-slate-400">Belum ada data siswa.</td></tr>`;
+                return;
+            }
+            const metrics = calculateSociometryMetrics();
+
+            let html = `<thead><tr class="bg-indigo-50/80 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700">
+                <th class="p-2.5 text-left font-bold text-slate-700 dark:text-slate-200 sticky left-0 bg-indigo-50 dark:bg-slate-800 z-10 border-r border-slate-200 dark:border-slate-700 min-w-[140px]">Pemilih \\ Dipilih</th>
+                ${members.map(m => `<th class="p-2 font-mono font-bold text-slate-700 dark:text-slate-200 border-r border-slate-200 dark:border-slate-700 min-w-[42px]" title="${m.name}">${m.code}</th>`).join('')}
+                <th class="p-2 bg-emerald-50 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 font-bold border-r border-slate-200 dark:border-slate-700">∑ (+)</th>
+                <th class="p-2 bg-rose-50 dark:bg-rose-950 text-rose-800 dark:text-rose-300 font-bold">∑ (-)</th>
+            </tr></thead><tbody class="divide-y divide-slate-200 dark:divide-slate-700">`;
+
+            members.forEach(rowM => {
+                const rowResp = appState.responses[rowM.id] || { positive: [], negative: [] };
+                html += `<tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                    <td class="p-2.5 text-left font-medium text-slate-800 dark:text-slate-200 sticky left-0 bg-white dark:bg-slate-900 z-10 border-r border-slate-200 dark:border-slate-700 whitespace-nowrap">
+                        <span class="font-mono font-bold text-indigo-600 dark:text-indigo-400 mr-1">${rowM.code}</span> ${rowM.name}
+                    </td>`;
+
+                members.forEach(colM => {
+                    if (rowM.id === colM.id) {
+                        html += `<td class="p-2 bg-slate-200/70 dark:bg-slate-800 border-r border-slate-200 dark:border-slate-700 text-slate-400">■</td>`;
+                    } else {
+                        const isPos = rowResp.positive.includes(colM.id);
+                        const isNeg = rowResp.negative.includes(colM.id);
+                        const colResp = appState.responses[colM.id] || { positive: [], negative: [] };
+                        const isMutual = isPos && colResp.positive.includes(rowM.id);
+
+                        if (isMutual) html += `<td class="p-2 bg-indigo-100 dark:bg-indigo-950 text-indigo-800 dark:text-indigo-300 font-bold border-r border-slate-200 dark:border-slate-700">⇄ +1</td>`;
+                        else if (isPos) html += `<td class="p-2 bg-emerald-100/80 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 font-bold border-r border-slate-200 dark:border-slate-700">+1</td>`;
+                        else if (isNeg) html += `<td class="p-2 bg-rose-100/80 dark:bg-rose-950/70 text-rose-800 dark:text-rose-300 font-bold border-r border-slate-200 dark:border-slate-700">-1</td>`;
+                        else html += `<td class="p-2 text-slate-300 dark:text-slate-600 border-r border-slate-200 dark:border-slate-700">0</td>`;
+                    }
+                });
+
+                html += `<td class="p-2 font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50/40 dark:bg-emerald-950/30 border-r border-slate-200 dark:border-slate-700">${rowResp.positive.length}</td>
+                         <td class="p-2 font-bold text-rose-700 dark:text-rose-300 bg-rose-50/40 dark:bg-rose-950/30">${rowResp.negative.length}</td></tr>`;
+            });
+
+            html += `<tr class="bg-emerald-50 dark:bg-emerald-950/60 font-bold text-emerald-900 dark:text-emerald-200 border-t-2 border-slate-300 dark:border-slate-600">
+                <td class="p-2.5 text-left sticky left-0 bg-emerald-50 dark:bg-emerald-950 z-10 border-r border-slate-200 dark:border-slate-700">∑ Dipilih (+)</td>
+                ${metrics.map(m => `<td class="p-2 border-r border-slate-200 dark:border-slate-700">${m.posReceived}</td>`).join('')}
+                <td colspan="2" class="p-2 bg-slate-100 dark:bg-slate-800"></td>
+            </tr>
+            <tr class="bg-rose-50 dark:bg-rose-950/60 font-bold text-rose-900 dark:text-rose-200">
+                <td class="p-2.5 text-left sticky left-0 bg-rose-50 dark:bg-rose-950 z-10 border-r border-slate-200 dark:border-slate-700">∑ Ditolak (-)</td>
+                ${metrics.map(m => `<td class="p-2 border-r border-slate-200 dark:border-slate-700">${m.negReceived}</td>`).join('')}
+                <td colspan="2" class="p-2 bg-slate-100 dark:bg-slate-800"></td>
+            </tr></tbody>`;
+
+            table.innerHTML = html;
+        }
+
+        function renderAnalysisView() {
+            const metrics = calculateSociometryMetrics();
+            const cardsEl = document.getElementById('status-summary-cards');
+            const tbody = document.getElementById('analysis-table-body');
+
+            const statusKeys = ['Star', 'Average', 'Neglected', 'Rejected', 'Isolate', 'Controversial'];
+            cardsEl.innerHTML = statusKeys.map(key => {
+                const count = metrics.filter(m => m.status === key).length;
+                const info = STATUS_DETAILS[key];
+                return `
+                    <div class="bg-white/95 dark:bg-slate-900 p-4 rounded-2xl border border-indigo-100 dark:border-slate-800 shadow-sm">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xl">${info.emoji}</span>
+                            <span class="text-2xl font-extrabold text-slate-800 dark:text-white">${count}</span>
+                        </div>
+                        <p class="text-xs font-semibold text-slate-600 dark:text-slate-400 mt-2">${key}</p>
+                    </div>
+                `;
+            }).join('');
+
+            if (metrics.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-slate-400">Belum ada data analisis.</td></tr>`;
+                return;
+            }
+
+            const sorted = [...metrics].sort((a, b) => b.crs - a.crs);
+            tbody.innerHTML = sorted.map(m => {
+                const info = STATUS_DETAILS[m.status];
+                return `
+                    <tr class="hover:bg-indigo-50/40 dark:hover:bg-slate-800/60 transition">
+                        <td class="py-3 px-4">
+                            <span class="font-mono text-xs font-bold text-indigo-600 dark:text-indigo-400 mr-1">${m.code}</span>
+                            <span class="font-semibold text-slate-800 dark:text-slate-100">${m.name}</span>
+                        </td>
+                        <td class="py-3 px-3 text-center font-bold text-emerald-600 dark:text-emerald-400">${m.posReceived}</td>
+                        <td class="py-3 px-3 text-center font-bold text-rose-600 dark:text-rose-400">${m.negReceived}</td>
+                        <td class="py-3 px-3 text-center font-mono text-xs font-semibold">${m.cs.toFixed(3)}</td>
+                        <td class="py-3 px-3 text-center font-mono text-xs font-semibold">${m.rs.toFixed(3)}</td>
+                        <td class="py-3 px-3 text-center font-mono text-xs font-bold ${m.crs >= 0 ? 'text-indigo-600 dark:text-indigo-400' : 'text-rose-600 dark:text-rose-400'}">${m.crs >= 0 ? '+' : ''}${m.crs.toFixed(3)}</td>
+                        <td class="py-3 px-4">
+                            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold border ${info.bgBadge}">${info.emoji} ${m.status}</span>
+                        </td>
+                        <td class="py-3 px-4 text-right no-print">
+                            <button onclick="openBKModal('${m.id}')" class="px-3 py-1.5 bg-indigo-50 dark:bg-indigo-950 hover:bg-indigo-100 text-indigo-700 dark:text-indigo-300 rounded-lg text-xs font-semibold">Implikasi BK</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function openBKModal(memberId) {
+            const metrics = calculateSociometryMetrics();
+            const m = metrics.find(x => x.id === memberId);
+            if (!m) return;
+            const info = STATUS_DETAILS[m.status];
+
+            const overlay = document.getElementById('modal-overlay');
+            const box = document.getElementById('modal-box');
+
+            box.innerHTML = `
+                <div class="flex items-start justify-between border-b border-slate-100 pb-4 mb-4">
+                    <div>
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border ${info.bgBadge} mb-2">${info.emoji} ${info.label}</span>
+                        <h3 class="text-xl font-bold text-slate-900">${m.code} — ${m.name}</h3>
+                    </div>
+                    <button onclick="closeModal()" class="p-2 text-slate-400 hover:text-slate-700 rounded-lg bg-slate-100">✕</button>
+                </div>
+                <div class="grid grid-cols-3 gap-3 mb-5 text-center">
+                    <div class="p-3 bg-emerald-50 border border-emerald-200 rounded-xl"><p class="text-[11px] font-semibold text-emerald-800">CS</p><p class="text-lg font-extrabold text-emerald-700">${m.cs.toFixed(3)}</p></div>
+                    <div class="p-3 bg-rose-50 border border-rose-200 rounded-xl"><p class="text-[11px] font-semibold text-rose-800">RS</p><p class="text-lg font-extrabold text-rose-700">${m.rs.toFixed(3)}</p></div>
+                    <div class="p-3 bg-indigo-50 border border-indigo-200 rounded-xl"><p class="text-[11px] font-semibold text-indigo-800">CRS</p><p class="text-lg font-extrabold text-indigo-700">${m.crs >= 0 ? '+' : ''}${m.crs.toFixed(3)}</p></div>
+                </div>
+                <div class="space-y-4 text-xs">
+                    <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
+                        <h4 class="font-bold text-slate-800 mb-2">Karakteristik Sosial:</h4>
+                        <ul class="list-disc list-inside space-y-1 text-slate-600">${info.characteristics.map(c => `<li>${c}</li>`).join('')}</ul>
+                    </div>
+                    <div class="bg-indigo-50/70 p-4 rounded-xl border border-indigo-200">
+                        <h4 class="font-bold text-indigo-950 mb-2">Implikasi & Rekomendasi Layanan BK:</h4>
+                        <ul class="list-disc list-inside space-y-1 text-indigo-900">${info.implications.map(imp => `<li>${imp}</li>`).join('')}</ul>
+                    </div>
+                </div>
+            `;
+            overlay.classList.remove('hidden');
+            overlay.classList.add('flex');
+        }
+
+        function closeModal() {
+            const overlay = document.getElementById('modal-overlay');
+            overlay.classList.add('hidden');
+            overlay.classList.remove('flex');
+        }
+
+        function generateSmartGroups() {
+            const container = document.getElementById('generated-groups-container');
+            const metrics = calculateSociometryMetrics();
+            if (metrics.length < 2) {
+                container.innerHTML = `<div class="col-span-full py-8 text-center text-slate-400 text-sm">Minimal butuh 2 siswa untuk membentuk kelompok.</div>`;
+                return;
+            }
+            let numGroups = Math.max(2, Math.min(metrics.length, parseInt(document.getElementById('group-count-input').value) || 3));
+            const sorted = [...metrics].sort((a, b) => b.crs - a.crs);
+            const groups = Array.from({ length: numGroups }, () => []);
+
+            sorted.forEach((member, idx) => {
+                const cycle = Math.floor(idx / numGroups);
+                const groupIdx = cycle % 2 === 0 ? (idx % numGroups) : (numGroups - 1 - (idx % numGroups));
+                groups[groupIdx].push(member);
+            });
+            lastGeneratedGroups = groups;
+
+            container.innerHTML = groups.map((grp, idx) => {
+                let conflicts = 0, cohesion = 0;
+                grp.forEach(m1 => {
+                    const r = appState.responses[m1.id] || { positive: [], negative: [] };
+                    grp.forEach(m2 => {
+                        if (m1.id !== m2.id) {
+                            if (r.negative.includes(m2.id)) conflicts++;
+                            if (r.positive.includes(m2.id)) cohesion++;
+                        }
+                    });
+                });
+                return `
+                    <div class="bg-gradient-to-b from-slate-50 to-indigo-50/30 dark:from-slate-800 dark:to-slate-800/70 border border-indigo-100 dark:border-slate-700 rounded-2xl p-4 flex flex-col justify-between">
+                        <div>
+                            <div class="flex justify-between border-b border-slate-200 dark:border-slate-700 pb-2 mb-3">
+                                <h4 class="font-bold text-slate-800 dark:text-white">Kelompok ${idx + 1}</h4>
+                                <span class="text-xs text-slate-500 dark:text-slate-400">${grp.length} Anggota</span>
+                            </div>
+                            <ul class="space-y-2 mb-3">
+                                ${grp.map(m => {
+                                    const info = STATUS_DETAILS[m.status];
+                                    return `<li class="bg-white dark:bg-slate-900 p-2 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center justify-between text-xs">
+                                        <span><strong class="font-mono text-indigo-600 dark:text-indigo-400">${m.code}</strong> ${m.name}</span>
+                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${info.bgBadge}">${info.emoji} ${m.status}</span>
+                                    </li>`;
+                                }).join('')}
+                            </ul>
+                        </div>
+                        <div class="pt-2 border-t border-slate-200 dark:border-slate-700 flex justify-between text-[11px]">
+                            <span class="text-emerald-700 dark:text-emerald-400 font-semibold">Kohesi: +${cohesion}</span>
+                            <span class="${conflicts > 0 ? 'text-rose-600 dark:text-rose-400 font-bold' : 'text-slate-400'}">Konflik: ${conflicts}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // =====================================================================
+        // 9. SOSIOGRAM CANVAS ENGINE
+        // =====================================================================
+        let draggingNode = null;
+
+        function resizeCanvas() {
+            const wrapper = document.getElementById('canvas-wrapper');
+            const canvas = document.getElementById('sociogram-canvas');
+            if (!wrapper || !canvas) return;
+            const dpr = window.devicePixelRatio || 1;
+            const rect = wrapper.getBoundingClientRect();
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            canvas.getContext('2d').scale(dpr, dpr);
+        }
+
+        function applySociogramLayout(mode) {
+            const wrapper = document.getElementById('canvas-wrapper');
+            const width = wrapper ? wrapper.clientWidth || 800 : 800;
+            const height = wrapper ? wrapper.clientHeight || 520 : 520;
+            const cx = width / 2, cy = height / 2;
+            const maxR = Math.min(width, height) * 0.38;
+            const metrics = calculateSociometryMetrics();
+            const N = metrics.length;
+            if (N === 0) return;
+
+            if (mode === 'circle') {
+                appState.members.forEach((m, i) => {
+                    const angle = (2 * Math.PI * i) / N - Math.PI / 2;
+                    m.x = cx + maxR * Math.cos(angle);
+                    m.y = cy + maxR * Math.sin(angle);
+                });
+            } else if (mode === 'target') {
+                const sorted = [...metrics].sort((a, b) => b.posReceived - a.posReceived);
+                sorted.forEach((s, idx) => {
+                    const memberObj = appState.members.find(m => m.id === s.id);
+                    let ringRatio = 0.85;
+                    if (s.status === 'Star') ringRatio = 0.22;
+                    else if (s.status === 'Controversial') ringRatio = 0.45;
+                    else if (s.status === 'Average') ringRatio = 0.62;
+                    else ringRatio = 0.88;
+                    const angle = (2 * Math.PI * idx) / N + (idx * 0.5);
+                    memberObj.x = cx + (maxR * ringRatio) * Math.cos(angle);
+                    memberObj.y = cy + (maxR * ringRatio) * Math.sin(angle);
+                });
+            } else {
+                appState.members.forEach((m, i) => {
+                    const angle = (2 * Math.PI * i) / N;
+                    m.x = cx + maxR * 0.7 * Math.cos(angle);
+                    m.y = cy + maxR * 0.7 * Math.sin(angle);
+                });
+                for (let iter = 0; iter < 50; iter++) {
+                    for (let i = 0; i < N; i++) {
+                        for (let j = i + 1; j < N; j++) {
+                            const m1 = appState.members[i], m2 = appState.members[j];
+                            const dx = m2.x - m1.x, dy = m2.y - m1.y;
+                            const dist = Math.max(Math.hypot(dx, dy), 1);
+                            const rep = 4200 / (dist * dist);
+                            m1.x -= (dx / dist) * rep; m1.y -= (dy / dist) * rep;
+                            m2.x += (dx / dist) * rep; m2.y += (dy / dist) * rep;
+                        }
+                    }
+                    appState.members.forEach(m => {
+                        m.x = Math.max(45, Math.min(width - 45, m.x + (cx - m.x) * 0.05));
+                        m.y = Math.max(45, Math.min(height - 45, m.y + (cy - m.y) * 0.05));
+                    });
+                }
+            }
+            drawSociogram();
+        }
+
+        function drawSociogram() {
+            const canvas = document.getElementById('sociogram-canvas');
+            const wrapper = document.getElementById('canvas-wrapper');
+            if (!canvas || !wrapper) return;
+            const ctx = canvas.getContext('2d');
+            const width = wrapper.clientWidth, height = wrapper.clientHeight;
+            ctx.clearRect(0, 0, width, height);
+
+            const filter = document.getElementById('sg-filter')?.value || 'all';
+            const layoutMode = document.getElementById('sg-layout')?.value || 'target';
+            const metrics = calculateSociometryMetrics();
+
+            if (layoutMode === 'target' && metrics.length > 0) {
+                const cx = width / 2, cy = height / 2, maxR = Math.min(width, height) * 0.38;
+                [0.32, 0.65, 0.95].forEach(ratio => {
+                    ctx.beginPath();
+                    ctx.arc(cx, cy, maxR * ratio, 0, 2 * Math.PI);
+                    ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+                    ctx.setLineDash([5, 5]);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                });
+            }
+
+            if (metrics.length === 0) return;
+            const nodeRadius = 22;
+
+            appState.members.forEach(source => {
+                const resp = appState.responses[source.id] || { positive: [], negative: [] };
+                if (filter === 'all' || filter === 'positive' || filter === 'mutual') {
+                    resp.positive.forEach(targetId => {
+                        const target = appState.members.find(m => m.id === targetId);
+                        if (!target) return;
+                        const isMutual = (appState.responses[target.id]?.positive || []).includes(source.id);
+                        if (filter === 'mutual' && !isMutual) return;
+                        if (isMutual) {
+                            if (source.id < target.id) drawArrowLine(ctx, source.x, source.y, target.x, target.y, nodeRadius, '#4f46e5', 2.8, true, false);
+                        } else {
+                            drawArrowLine(ctx, source.x, source.y, target.x, target.y, nodeRadius, '#10b981', 1.8, false, false);
+                        }
+                    });
+                }
+                if (filter === 'all' || filter === 'negative') {
+                    resp.negative.forEach(targetId => {
+                        const target = appState.members.find(m => m.id === targetId);
+                        if (target) drawArrowLine(ctx, source.x, source.y, target.x, target.y, nodeRadius, '#f43f5e', 1.5, false, true);
+                    });
+                }
+            });
+
+            metrics.forEach(m => {
+                const info = STATUS_DETAILS[m.status];
+                ctx.beginPath();
+                ctx.arc(m.x, m.y, nodeRadius, 0, 2 * Math.PI);
+                ctx.fillStyle = info.color;
+                ctx.fill();
+                ctx.lineWidth = 2;
+                ctx.strokeStyle = isDarkMode ? '#1e293b' : '#ffffff';
+                ctx.stroke();
+
+                ctx.fillStyle = (m.status === 'Isolate') ? '#0f172a' : '#ffffff';
+                ctx.font = 'bold 11px Inter';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(m.code, m.x, m.y);
+
+                ctx.fillStyle = isDarkMode ? '#f1f5f9' : '#1e293b';
+                ctx.font = '600 11px Inter';
+                ctx.fillText(m.name.split(' ')[0], m.x, m.y + nodeRadius + 12);
+            });
+        }
+
+        function drawArrowLine(ctx, x1, y1, x2, y2, radius, color, lineWidth, isBidirectional, isDashed) {
+            const dx = x2 - x1, dy = y2 - y1, dist = Math.hypot(dx, dy);
+            if (dist < radius * 2) return;
+            const angle = Math.atan2(dy, dx);
+            const curveOffset = isBidirectional ? 0 : 14;
+            const midX = (x1 + x2) / 2 - Math.sin(angle) * curveOffset;
+            const midY = (y1 + y2) / 2 + Math.cos(angle) * curveOffset;
+            const endAngle = Math.atan2(y2 - midY, x2 - midX);
+            const targetX = x2 - Math.cos(endAngle) * (radius + 3);
+            const targetY = y2 - Math.sin(endAngle) * (radius + 3);
+            const startAngle = Math.atan2(midY - y1, midX - x1);
+            const startX = x1 + Math.cos(startAngle) * (radius + 3);
+            const startY = y1 + Math.sin(startAngle) * (radius + 3);
+
+            ctx.save();
+            ctx.beginPath();
+            if (isDashed) ctx.setLineDash([5, 4]);
+            ctx.moveTo(startX, startY);
+            ctx.quadraticCurveTo(midX, midY, targetX, targetY);
+            ctx.strokeStyle = color;
+            ctx.lineWidth = lineWidth;
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            drawArrowHead(ctx, targetX, targetY, endAngle, color);
+            if (isBidirectional) drawArrowHead(ctx, startX, startY, startAngle + Math.PI, color);
+            ctx.restore();
+        }
+
+        function drawArrowHead(ctx, x, y, angle, color) {
+            const headLen = 9;
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+            ctx.lineTo(x - headLen * Math.cos(angle - Math.PI / 6), y - headLen * Math.sin(angle - Math.PI / 6));
+            ctx.lineTo(x - headLen * Math.cos(angle + Math.PI / 6), y - headLen * Math.sin(angle + Math.PI / 6));
+            ctx.closePath();
+            ctx.fillStyle = color;
+            ctx.fill();
+        }
+
+        function setupCanvasInteractions() {
+            const canvas = document.getElementById('sociogram-canvas');
+            if (!canvas) return;
+            const getPos = (e) => {
+                const rect = canvas.getBoundingClientRect();
+                const cx = e.touches ? e.touches[0].clientX : e.clientX;
+                const cy = e.touches ? e.touches[0].clientY : e.clientY;
+                return { x: cx - rect.left, y: cy - rect.top };
+            };
+            canvas.addEventListener('mousedown', e => {
+                const pos = getPos(e);
+                draggingNode = appState.members.find(m => Math.hypot(m.x - pos.x, m.y - pos.y) <= 24) || null;
+            });
+            window.addEventListener('mousemove', e => {
+                if (!draggingNode) return;
+                const pos = getPos(e);
+                const w = document.getElementById('canvas-wrapper');
+                draggingNode.x = Math.max(30, Math.min(w.clientWidth - 30, pos.x));
+                draggingNode.y = Math.max(30, Math.min(w.clientHeight - 30, pos.y));
+                drawSociogram();
+            });
+            window.addEventListener('mouseup', () => draggingNode = null);
+        }
+
+        function downloadSociogramImage() {
+            const canvas = document.getElementById('sociogram-canvas');
+            const link = document.createElement('a');
+            link.download = `Sosiogram_${appState.config.groupName.replace(/\s+/g, '_')}.png`;
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+        }
+
+        // =====================================================================
+        // PENJELASAN OTOMATIS HASIL DIAGRAM VISUAL SOSIOGRAM
+        // =====================================================================
+        function getSociogramNarrativeData() {
+            const metrics = calculateSociometryMetrics();
+            if (metrics.length === 0) {
+                return {
+                    summaryParagraphs: ['Belum ada data siswa yang dianalisis. Silakan tambahkan siswa atau muat data contoh terlebih dahulu.'],
+                    bulletPoints: []
+                };
+            }
+
+            const stars = metrics.filter(m => m.status === 'Star');
+            const rejected = metrics.filter(m => m.status === 'Rejected');
+            const isolated = metrics.filter(m => m.status === 'Isolate' || m.status === 'Neglected');
+            const controversial = metrics.filter(m => m.status === 'Controversial');
+
+            // Cari pasangan saling memilih (klik / mutual choice)
+            const mutualPairs = [];
+            for (let i = 0; i < appState.members.length; i++) {
+                for (let j = i + 1; j < appState.members.length; j++) {
+                    const m1 = appState.members[i];
+                    const m2 = appState.members[j];
+                    const r1 = appState.responses[m1.id]?.positive || [];
+                    const r2 = appState.responses[m2.id]?.positive || [];
+                    if (r1.includes(m2.id) && r2.includes(m1.id)) {
+                        mutualPairs.push(`${m1.name} (${m1.code}) ↔ ${m2.name} (${m2.code})`);
+                    }
+                }
+            }
+
+            const totalPosChoices = metrics.reduce((acc, m) => acc + m.posReceived, 0);
+            const maxPossibleChoices = metrics.length * (appState.config.maxPos || 3);
+            const cohesionPct = maxPossibleChoices > 0 ? Math.round((totalPosChoices / maxPossibleChoices) * 100) : 0;
+
+            const bulletPoints = [
+                {
+                    title: '1. Pusat Jaringan & Siswa Populer (Star)',
+                    text: stars.length > 0
+                        ? `Terdapat ${stars.length} siswa berada di pusat lingkaran target (status Star) yang menjadi magnet pilihan positif teman sekelasnya, yaitu: ${stars.map(s => `${s.name} (${s.code}, dipilih ${s.posReceived}x)`).join(', ')}. Siswa ini potensial dijadikan ketua kelompok atau konselor sebaya.`
+                        : 'Belum terlihat konsentrasi pilihan yang dominan pada satu figur tertentu (sebaran pilihan cenderung merata).'
+                },
+                {
+                    title: '2. Ikatan Timbal Balik (Mutual Choice / Klik)',
+                    text: mutualPairs.length > 0
+                        ? `Teridentifikasi ${mutualPairs.length} pasang hubungan saling memilih dua arah (garis ungu tebal), yaitu: ${mutualPairs.join('; ')}. Ikatan ini mencerminkan kedekatan pertemanan yang kuat dan solid.`
+                        : 'Belum ditemukan pasangan yang saling memilih secara timbal balik (panah masih bersifat satu arah).'
+                },
+                {
+                    title: '3. Siswa Terisolasi & Diabaikan (Isolate / Neglected)',
+                    text: isolated.length > 0
+                        ? `Terdapat ${isolated.length} siswa berada di lapisan terluar sosiogram dengan minim atau tanpa panah pilihan masuk, yaitu: ${isolated.map(s => `${s.name} (${s.code} - ${s.status})`).join(', ')}. Siswa ini memerlukan pendampingan BK dan integrasi dalam kelompok kerja.`
+                        : 'Seluruh siswa telah terhubung dengan baik; tidak ada siswa yang terisolasi maupun diabaikan.'
+                },
+                {
+                    title: '4. Potensi Konflik & Penolakan (Rejected / Controversial)',
+                    text: (rejected.length > 0 || controversial.length > 0)
+                        ? `Perlu perhatian khusus pada ${rejected.length > 0 ? `siswa dengan penolakan tinggi (Rejected): ${rejected.map(s => `${s.name} (${s.code}, ditolak ${s.negReceived}x)`).join(', ')}` : ''}${rejected.length > 0 && controversial.length > 0 ? ' serta ' : ''}${controversial.length > 0 ? `siswa berkarakter kuat namun terpolarisasi (Controversial): ${controversial.map(s => `${s.name} (${s.code})`).join(', ')}` : ''}. Disarankan konseling individual dan pengaturan posisi duduk/kelompok.`
+                        : 'Dinamika kelas tergolong harmonis tanpa adanya konsentrasi penolakan yang signifikan.'
+                },
+                {
+                    title: '5. Tingkat Kohesivitas Kelompok',
+                    text: `Secara keseluruhan, indeks keterhubungan positif kelas mencapai ${cohesionPct}% (${totalPosChoices} pilihan positif terbentuk dari ${metrics.length} anggota kelas).`
+                }
+            ];
+
+            return {
+                summaryParagraphs: [
+                    `Visualisasi sosiogram di atas memetakan struktur hubungan sosial pada ${appState.config.groupName} yang beranggotakan ${metrics.length} siswa. Lingkaran melambangkan individu dengan warna sesuai status sosiometrinya, sedangkan garis berpanah menunjukkan arah pilihan positif (hijau), hubungan timbal balik (ungu), dan penolakan (merah putus-putus).`
+                ],
+                bulletPoints
+            };
+        }
+
+        function renderSociogramExplanation() {
+            const container = document.getElementById('sociogram-explanation-content');
+            if (!container) return;
+            const narrative = getSociogramNarrativeData();
+
+            container.innerHTML = `
+                ${narrative.summaryParagraphs.map(p => `<p>${p}</p>`).join('')}
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2">
+                    ${narrative.bulletPoints.map(b => `
+                        <div class="bg-white/80 dark:bg-slate-900/80 p-3 rounded-xl border border-indigo-100 dark:border-slate-700">
+                            <p class="font-bold text-indigo-900 dark:text-indigo-300 mb-1">${b.title}</p>
+                            <p class="text-slate-600 dark:text-slate-300 text-[11px] leading-relaxed">${b.text}</p>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        // =====================================================================
+        // 10. EKSPOR EXCEL (.XLSX) & PDF SPESIFIK PER MENU
+        // =====================================================================
+        // 10. GENERATOR PENJELASAN OTOMATIS & EKSPOR EXCEL / PDF PER MENU
+        // =====================================================================
+        function getViewExplanationData(viewName) {
+            const metrics = calculateSociometryMetrics();
+            const N = metrics.length;
+            const groupName = appState.config.groupName;
+
+            if (N === 0) {
+                return {
+                    title: 'Ringkasan & Penjelasan Hasil Data',
+                    summary: `Belum ada data siswa yang dianalisis pada ${groupName}. Silakan tambahkan daftar siswa atau upload data angket terlebih dahulu.`,
+                    points: []
+                };
+            }
+
+            const filledCount = appState.members.filter(m => {
+                const r = appState.responses[m.id] || { positive: [], negative: [] };
+                return m.submitted || r.positive.length > 0 || r.negative.length > 0;
+            }).length;
+
+            const stars = metrics.filter(m => m.status === 'Star');
+            const average = metrics.filter(m => m.status === 'Average');
+            const neglected = metrics.filter(m => m.status === 'Neglected');
+            const rejected = metrics.filter(m => m.status === 'Rejected');
+            const isolate = metrics.filter(m => m.status === 'Isolate');
+            const controversial = metrics.filter(m => m.status === 'Controversial');
+
+            // Pasangan saling memilih (Mutual Choice)
+            const mutualPairs = [];
+            for (let i = 0; i < appState.members.length; i++) {
+                for (let j = i + 1; j < appState.members.length; j++) {
+                    const m1 = appState.members[i];
+                    const m2 = appState.members[j];
+                    const r1 = appState.responses[m1.id]?.positive || [];
+                    const r2 = appState.responses[m2.id]?.positive || [];
+                    if (r1.includes(m2.id) && r2.includes(m1.id)) {
+                        mutualPairs.push(`${m1.name} (${m1.code}) ↔ ${m2.name} (${m2.code})`);
+                    }
+                }
+            }
+
+            if (viewName === 'setup') {
+                const maleCount = appState.members.filter(m => m.gender === 'L').length;
+                const femaleCount = appState.members.filter(m => m.gender === 'P').length;
+                return {
+                    title: 'Penjelasan Kriteria & Komposisi Peserta Sosiometri',
+                    summary: `Instrumen sosiometri ini dirancang untuk memetakan struktur sosial pada ${groupName} dengan total ${N} peserta (${maleCount} Laki-laki, ${femaleCount} Perempuan).`,
+                    points: [
+                        {
+                            heading: '1. Kriteria Pemilihan Positif & Negatif',
+                            body: `Setiap siswa diberikan batas maksimal ${appState.config.maxPos} pilihan positif ("${appState.config.posQuestion}") dan maksimal ${appState.config.maxNeg} pilihan penolakan ("${appState.config.negQuestion}").`
+                        },
+                        {
+                            heading: '2. Kesiapan & Kelengkapan Responden',
+                            body: `Sebanyak ${filledCount} dari ${N} siswa (${Math.round((filledCount / N) * 100)}%) telah tercatat datanya. Semakin mendekati 100% partisipasi, semakin akurat peta sosiogram yang dihasilkan.`
+                        }
+                    ]
+                };
+            }
+
+            if (viewName === 'import') {
+                return {
+                    title: 'Penjelasan Sumber Data & Panduan Pengolahan Sosiometri',
+                    summary: `Data sosiometri pada ${groupName} dapat dikumpulkan melalui lembar angket Excel maupun formulir daring (Google Form) dan langsung diproses menjadi matriks serta sosiogram.`,
+                    points: [
+                        {
+                            heading: '1. Validitas Input Data',
+                            body: `Sistem otomatis memfilter pilihan diri sendiri serta mencegah duplikasi antara pilihan positif dan penolakan pada responden yang sama.`
+                        },
+                        {
+                            heading: '2. Status Ketersediaan Data Saat Ini',
+                            body: `Saat ini terdaftar ${N} siswa dengan ${filledCount} data angket yang sudah masuk dan siap dianalisis.`
+                        }
+                    ]
+                };
+            }
+
+            if (viewName === 'survey') {
+                const totalPos = metrics.reduce((s, m) => s + m.posGiven, 0);
+                const totalNeg = metrics.reduce((s, m) => s + m.negGiven, 0);
+                return {
+                    title: 'Penjelasan Rekapitulasi Jawaban Angket Siswa',
+                    summary: `Dari ${N} siswa terdaftar di ${groupName}, sebanyak ${filledCount} siswa telah mengisi angket dengan total ${totalPos} nominasi pilihan positif dan ${totalNeg} nominasi penolakan.`,
+                    points: [
+                        {
+                            heading: '1. Rata-rata Pilihan yang Diberikan',
+                            body: `Setiap responden rata-rata memberikan ${(totalPos / N).toFixed(1)} pilihan positif dan ${(totalNeg / N).toFixed(1)} pilihan penolakan kepada teman sekelasnya.`
+                        },
+                        {
+                            heading: '2. Responden Pasif (Tidak Memilih)',
+                            body: (() => {
+                                const passive = metrics.filter(m => m.posGiven === 0 && m.negGiven === 0);
+                                return passive.length > 0
+                                    ? `Terdapat ${passive.length} siswa yang tidak memberikan pilihan sama sekali (${passive.map(p => p.name).join(', ')}). Perlu konfirmasi apakah yang bersangkutan belum mengisi angket atau bersikap menarik diri.`
+                                    : 'Seluruh siswa telah berpartisipasi aktif memberikan preferensi sosialnya.';
+                            })()
+                        }
+                    ]
+                };
+            }
+
+            if (viewName === 'matrix') {
+                const mostChosen = [...metrics].sort((a, b) => b.posReceived - a.posReceived)[0];
+                const mostRejected = [...metrics].sort((a, b) => b.negReceived - a.negReceived)[0];
+                return {
+                    title: 'Penjelasan Hasil Matriks Tabulasi Sosiometri',
+                    summary: `Matriks sosiometri merangkum seluruh arah pilihan antar anggota ${groupName} (${N} x ${N}). Nilai +1 menunjukkan pilihan positif, -1 menunjukkan penolakan, dan ⇄ +1 menandakan hubungan timbal balik.`,
+                    points: [
+                        {
+                            heading: '1. Konsentrasi Penerimaan Tertinggi (Kolom +)',
+                            body: mostChosen && mostChosen.posReceived > 0
+                                ? `Siswa dengan frekuensi dipilih tertinggi adalah ${mostChosen.name} (${mostChosen.code}) dengan ${mostChosen.posReceived} pilihan positif dari teman sekelasnya.`
+                                : 'Belum terdapat siswa yang memperoleh pilihan positif.'
+                        },
+                        {
+                            heading: '2. Konsentrasi Penolakan Tertinggi (Kolom -)',
+                            body: mostRejected && mostRejected.negReceived > 0
+                                ? `Siswa dengan frekuensi penolakan tertinggi adalah ${mostRejected.name} (${mostRejected.code}) dengan ${mostRejected.negReceived} penolakan.`
+                                : 'Tidak ditemukan penolakan signifikan dalam matriks kelompok ini.'
+                        },
+                        {
+                            heading: '3. Hubungan Timbal Balik (Mutual Choice)',
+                            body: mutualPairs.length > 0
+                                ? `Terbentuk ${mutualPairs.length} pasang pilihan timbal balik (klik pertemanan): ${mutualPairs.join('; ')}.`
+                                : 'Belum terbentuk pasangan pilihan timbal balik dua arah.'
+                        }
+                    ]
+                };
+            }
+
+            if (viewName === 'sociogram') {
+                const sg = getSociogramNarrativeData();
+                return {
+                    title: 'Interpretasi & Penjelasan Hasil Visual Sosiogram',
+                    summary: sg.summaryParagraphs[0],
+                    points: sg.bulletPoints.map(b => ({ heading: b.title, body: b.text }))
+                };
+            }
+
+            if (viewName === 'analysis') {
+                const topCRS = [...metrics].sort((a, b) => b.crs - a.crs)[0];
+                const lowCRS = [...metrics].sort((a, b) => a.crs - b.crs)[0];
+                return {
+                    title: 'Penjelasan Hasil Perhitungan Indeks & Klasifikasi Status BK',
+                    summary: `Berdasarkan rumus sosiometri Moreno pada ${groupName} (N = ${N}), setiap siswa diukur melalui Indeks Pemilihan (CS), Indeks Penolakan (RS), dan Indeks Kombinasi (CRS) untuk menentukan prioritas layanan Bimbingan dan Konseling.`,
+                    points: [
+                        {
+                            heading: '1. Sebaran Status Sosiometri Kelas',
+                            body: `Star (Populer): ${stars.length} siswa | Average (Rata-rata): ${average.length} siswa | Neglected (Diabaikan): ${neglected.length} siswa | Rejected (Ditolak): ${rejected.length} siswa | Isolate (Terisolasi): ${isolate.length} siswa | Controversial: ${controversial.length} siswa.`
+                        },
+                        {
+                            heading: '2. Indeks Kombinasi (CRS) Tertinggi & Terendah',
+                            body: `Penerimaan sosial tertinggi dicapai oleh ${topCRS.name} (${topCRS.code}) dengan CRS ${topCRS.crs >= 0 ? '+' : ''}${topCRS.crs.toFixed(3)} (Status: ${topCRS.status}), sedangkan skor terendah pada ${lowCRS.name} (${lowCRS.code}) dengan CRS ${lowCRS.crs >= 0 ? '+' : ''}${lowCRS.crs.toFixed(3)} (Status: ${lowCRS.status}).`
+                        },
+                        {
+                            heading: '3. Prioritas Intervensi Guru BK',
+                            body: (rejected.length + isolate.length + neglected.length) > 0
+                                ? `Siswa yang memerlukan perhatian & layanan BK segera meliputi: ${[
+                                    ...rejected.map(s => `${s.name} (Rejected — perlu konseling individual & keterampilan sosial)`),
+                                    ...isolate.map(s => `${s.name} (Isolate — perlu pendampingan integrasi sosial)`),
+                                    ...neglected.map(s => `${s.name} (Neglected — perlu penguatan kepercayaan diri)`)
+                                ].join('; ')}.`
+                                : 'Dinamika sosial kelas berada dalam kondisi sehat; guru BK dapat memberdayakan siswa berstatus Star sebagai tutor/konselor sebaya.'
+                        },
+                        {
+                            heading: '4. Pemberdayaan Siswa Populer (Star)',
+                            body: stars.length > 0
+                                ? `Siswa berstatus Star (${stars.map(s => s.name).join(', ')}) memiliki modal sosial tinggi dan direkomendasikan menjadi pemimpin kelompok atau peer counselor untuk merangkul teman yang pasif.`
+                                : 'Kepemimpinan kelompok dapat didistribusikan secara bergilir kepada siswa berstatus Average.'
+                        }
+                    ]
+                };
+            }
+
+            if (viewName === 'groups') {
+                if (lastGeneratedGroups.length === 0) generateSmartGroups();
+                let totalCohesion = 0;
+                let totalConflict = 0;
+                lastGeneratedGroups.forEach(grp => {
+                    grp.forEach(m1 => {
+                        const r = appState.responses[m1.id] || { positive: [], negative: [] };
+                        grp.forEach(m2 => {
+                            if (m1.id !== m2.id) {
+                                if (r.positive.includes(m2.id)) totalCohesion++;
+                                if (r.negative.includes(m2.id)) totalConflict++;
+                            }
+                        });
+                    });
+                });
+                return {
+                    title: 'Penjelasan Hasil Pembentukan Kelompok Kerja Efektif',
+                    summary: `Sebanyak ${N} siswa di ${groupName} telah didistribusikan ke dalam ${lastGeneratedGroups.length} kelompok kerja secara proporsional berdasarkan keseimbangan skor CRS dan status sosiometri.`,
+                    points: [
+                        {
+                            heading: '1. Strategi Pemerataan Status Sosial',
+                            body: `Setiap kelompok dirancang agar menggabungkan siswa berstatus Star/Average bersama siswa Neglected/Isolate sehingga terjadi pemerataan kepemimpinan dan dukungan sebaya.`
+                        },
+                        {
+                            heading: '2. Evaluasi Kohesi & Potensi Konflik Kelompok',
+                            body: `Total ikatan pilihan positif di dalam kelompok terbentuk sebanyak +${totalCohesion} koneksi dengan potensi penolakan internal sebesar ${totalConflict}.`
+                        }
+                    ]
+                };
+            }
+
+            return { title: 'Penjelasan Hasil', summary: '', points: [] };
+        }
+
+        function appendExplanationToExcelSheet(ws, viewName) {
+            const exp = getViewExplanationData(viewName);
+            const extraRows = [
+                [''],
+                ['===================================================================='],
+                [exp.title.toUpperCase()],
+                [exp.summary],
+                ['']
+            ];
+            exp.points.forEach(p => {
+                extraRows.push([p.heading, p.body]);
+            });
+            XLSX.utils.sheet_add_aoa(ws, extraRows, { origin: -1 });
+        }
+
+        function exportCurrentViewExcel(viewName) {
+            const wb = XLSX.utils.book_new();
+            const groupSlug = appState.config.groupName.replace(/\s+/g, '_');
+
+            if (viewName === 'setup') {
+                const cfgRows = [
+                    ['Parameter', 'Keterangan'],
+                    ['Nama Kelas / Kelompok', appState.config.groupName],
+                    ['Pertanyaan Positif', appState.config.posQuestion],
+                    ['Pertanyaan Penolakan', appState.config.negQuestion],
+                    ['Maksimal Pilihan Positif (P)', appState.config.maxPos],
+                    ['Maksimal Penolakan (T)', appState.config.maxNeg]
+                ];
+                XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(cfgRows), 'Kriteria_Angket');
+
+                const studentRows = appState.members.map(m => ({
+                    'Kode': m.code,
+                    'Nama Siswa': m.name,
+                    'Gender': m.gender,
+                    'Status Pengisian': m.submitted ? 'Terisi' : 'Kosong'
+                }));
+                const wsStudents = XLSX.utils.json_to_sheet(studentRows);
+                appendExplanationToExcelSheet(wsStudents, 'setup');
+                XLSX.utils.book_append_sheet(wb, wsStudents, 'Daftar_Siswa');
+                XLSX.writeFile(wb, `Kriteria_DaftarSiswa_${groupSlug}.xlsx`);
+            } else if (viewName === 'survey') {
+                const surveyRows = appState.members.map(m => {
+                    const r = appState.responses[m.id] || { positive: [], negative: [] };
+                    const posNames = r.positive.map(id => appState.members.find(x => x.id === id)?.name || '').filter(Boolean).join(', ');
+                    const negNames = r.negative.map(id => appState.members.find(x => x.id === id)?.name || '').filter(Boolean).join(', ');
+                    return {
+                        'Kode': m.code,
+                        'Nama Siswa': m.name,
+                        'Pilihan Positif (+)': posNames || '-',
+                        'Pilihan Penolakan (-)': negNames || '-'
+                    };
+                });
+                const wsSurvey = XLSX.utils.json_to_sheet(surveyRows);
+                appendExplanationToExcelSheet(wsSurvey, 'survey');
+                XLSX.utils.book_append_sheet(wb, wsSurvey, 'Rekap_Angket');
+                XLSX.writeFile(wb, `Rekap_Angket_${groupSlug}.xlsx`);
+            } else if (viewName === 'matrix') {
+                const metrics = calculateSociometryMetrics();
+                const matrixData = [];
+                const headerRow = ['Pemilih \\ Dipilih', ...appState.members.map(m => `${m.code} (${m.name})`), 'Total (+)', 'Total (-)'];
+                matrixData.push(headerRow);
+                appState.members.forEach(rowM => {
+                    const resp = appState.responses[rowM.id] || { positive: [], negative: [] };
+                    const row = [`${rowM.code} - ${rowM.name}`];
+                    appState.members.forEach(colM => {
+                        if (rowM.id === colM.id) row.push('X');
+                        else if (resp.positive.includes(colM.id)) row.push(1);
+                        else if (resp.negative.includes(colM.id)) row.push(-1);
+                        else row.push(0);
+                    });
+                    row.push(resp.positive.length, resp.negative.length);
+                    matrixData.push(row);
+                });
+                matrixData.push(['Total Dipilih (+)', ...metrics.map(m => m.posReceived), '', '']);
+                matrixData.push(['Total Ditolak (-)', ...metrics.map(m => m.negReceived), '', '']);
+                const wsMatrix = XLSX.utils.aoa_to_sheet(matrixData);
+                appendExplanationToExcelSheet(wsMatrix, 'matrix');
+                XLSX.utils.book_append_sheet(wb, wsMatrix, 'Matriks_Sosiometri');
+                XLSX.writeFile(wb, `Matriks_Sosiometri_${groupSlug}.xlsx`);
+            } else if (viewName === 'sociogram') {
+                const narrative = getSociogramNarrativeData();
+                const sgRows = [
+                    ['INTERPRETASI & PENJELASAN VISUAL SOSIOGRAM - ' + appState.config.groupName],
+                    [narrative.summaryParagraphs[0]],
+                    [''],
+                    ['Aspek Analisis', 'Penjelasan Hasil']
+                ];
+                narrative.bulletPoints.forEach(b => sgRows.push([b.title, b.text]));
+                XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(sgRows), 'Penjelasan_Sosiogram');
+                XLSX.writeFile(wb, `Interpretasi_Sosiogram_${groupSlug}.xlsx`);
+            } else if (viewName === 'analysis') {
+                const metrics = calculateSociometryMetrics();
+                const analysisRows = metrics.map(m => ({
+                    'Kode': m.code,
+                    'Nama Siswa': m.name,
+                    'Gender': m.gender,
+                    'Dipilih (+)': m.posReceived,
+                    'Ditolak (-)': m.negReceived,
+                    'Indeks CS': Number(m.cs.toFixed(4)),
+                    'Indeks RS': Number(m.rs.toFixed(4)),
+                    'Indeks CRS': Number(m.crs.toFixed(4)),
+                    'Status Sosiometri': m.status,
+                    'Implikasi & Layanan BK': STATUS_DETAILS[m.status].implications.join(' | ')
+                }));
+                const wsAnalysis = XLSX.utils.json_to_sheet(analysisRows);
+                appendExplanationToExcelSheet(wsAnalysis, 'analysis');
+                XLSX.utils.book_append_sheet(wb, wsAnalysis, 'Indeks_Status_BK');
+                XLSX.writeFile(wb, `Indeks_Status_BK_${groupSlug}.xlsx`);
+            } else if (viewName === 'groups') {
+                if (lastGeneratedGroups.length === 0) generateSmartGroups();
+                const groupRows = [];
+                lastGeneratedGroups.forEach((grp, idx) => {
+                    grp.forEach(m => {
+                        groupRows.push({
+                            'Kelompok': `Kelompok ${idx + 1}`,
+                            'Kode': m.code,
+                            'Nama Siswa': m.name,
+                            'Gender': m.gender,
+                            'Status Sosiometri': m.status
+                        });
+                    });
+                });
+                const wsGroups = XLSX.utils.json_to_sheet(groupRows);
+                appendExplanationToExcelSheet(wsGroups, 'groups');
+                XLSX.utils.book_append_sheet(wb, wsGroups, 'Pembagian_Kelompok');
+                XLSX.writeFile(wb, `Pembagian_Kelompok_${groupSlug}.xlsx`);
+            }
+
+            showToast('File Excel beserta penjelasan hasil berhasil diunduh!', 'success');
+        }
+
+        // Cetak / Unduh PDF Terstruktur untuk SETIAP Menu (Tabel Data + Penjelasan Hasil)
+        function exportCurrentViewPDF(viewName) {
+            const metrics = calculateSociometryMetrics();
+            const exp = getViewExplanationData(viewName);
+            const reportTitle = TAB_TITLES[viewName] || 'Laporan Sosiometri';
+            let bodyContentHTML = '';
+
+            if (viewName === 'setup') {
+                bodyContentHTML = `
+                    <div class="meta-grid">
+                        <div><strong>Nama Kelas / Kelompok:</strong> ${appState.config.groupName}</div>
+                        <div><strong>Batas Pilihan:</strong> Maks. ${appState.config.maxPos} Positif / ${appState.config.maxNeg} Penolakan</div>
+                        <div style="grid-column: span 2;"><strong>Pertanyaan Positif:</strong> ${appState.config.posQuestion}</div>
+                        <div style="grid-column: span 2;"><strong>Pertanyaan Penolakan:</strong> ${appState.config.negQuestion}</div>
+                    </div>
+                    <table>
+                        <thead>
+                            <tr><th>Kode</th><th>Nama Siswa</th><th>Gender</th><th>Status Pengisian</th></tr>
+                        </thead>
+                        <tbody>
+                            ${appState.members.map(m => `
+                                <tr>
+                                    <td><strong>${m.code}</strong></td>
+                                    <td>${m.name}</td>
+                                    <td>${m.gender === 'L' ? 'Laki-laki (L)' : 'Perempuan (P)'}</td>
+                                    <td>${m.submitted ? 'Terisi' : 'Kosong'}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                `;
+            } else if (viewName === 'import') {
+                bodyContentHTML = `
+                    <div class="meta-grid">
+                        <div><strong>Format Template Excel:</strong> Kode, Nama Siswa, Gender (L/P), Pilihan Positif 1..${appState.config.maxPos}, Pilihan Penolakan 1..${appState.config.maxNeg}</div>
+                        <div><strong>Integrasi Google Form:</strong> Publikasikan Google Sheets ke web sebagai CSV lalu sinkronkan di aplikasi.</div>
+                    </div>
+                `;
+            } else if (viewName === 'survey') {
+                bodyContentHTML = `
+                    <table>
+                        <thead>
+                            <tr><th>Kode</th><th>Nama Siswa</th><th>Pilihan Positif (+)</th><th>Pilihan Penolakan (-)</th></tr>
+                        </thead>
+                        <tbody>
+                            ${appState.members.map(m => {
+                                const r = appState.responses[m.id] || { positive: [], negative: [] };
+                                const posStr = r.positive.map(id => appState.members.find(x => x.id === id)?.name || '').filter(Boolean).join(', ') || '-';
+                                const negStr = r.negative.map(id => appState.members.find(x => x.id === id)?.name || '').filter(Boolean).join(', ') || '-';
+                                return `<tr><td><strong>${m.code}</strong></td><td>${m.name}</td><td>${posStr}</td><td>${negStr}</td></tr>`;
+                            }).join('')}
+                        </tbody>
+                    </table>
+                `;
+            } else if (viewName === 'matrix') {
+                bodyContentHTML = `
+                    <table style="font-size: 10px; text-align: center;">
+                        <thead>
+                            <tr>
+                                <th style="text-align:left;">Pemilih \\ Dipilih</th>
+                                ${appState.members.map(m => `<th>${m.code}</th>`).join('')}
+                                <th>∑(+)</th>
+                                <th>∑(-)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${appState.members.map(rowM => {
+                                const resp = appState.responses[rowM.id] || { positive: [], negative: [] };
+                                return `<tr>
+                                    <td style="text-align:left; white-space:nowrap;"><strong>${rowM.code}</strong> ${rowM.name}</td>
+                                    ${appState.members.map(colM => {
+                                        if (rowM.id === colM.id) return `<td style="background:#e2e8f0;">■</td>`;
+                                        if (resp.positive.includes(colM.id)) return `<td style="color:#047857; font-weight:bold;">+1</td>`;
+                                        if (resp.negative.includes(colM.id)) return `<td style="color:#be123c; font-weight:bold;">-1</td>`;
+                                        return `<td style="color:#94a3b8;">0</td>`;
+                                    }).join('')}
+                                    <td><strong>${resp.positive.length}</strong></td>
+                                    <td><strong>${resp.negative.length}</strong></td>
+                                </tr>`;
+                            }).join('')}
+                            <tr style="background:#ecfdf5; font-weight:bold;">
+                                <td style="text-align:left;">∑ Dipilih (+)</td>
+                                ${metrics.map(m => `<td>${m.posReceived}</td>`).join('')}
+                                <td colspan="2"></td>
+                            </tr>
+                            <tr style="background:#fff1f2; font-weight:bold;">
+                                <td style="text-align:left;">∑ Ditolak (-)</td>
+                                ${metrics.map(m => `<td>${m.negReceived}</td>`).join('')}
+                                <td colspan="2"></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                `;
+            } else if (viewName === 'sociogram') {
+                const canvas = document.getElementById('sociogram-canvas');
+                const imgDataUrl = canvas.toDataURL('image/png');
+                bodyContentHTML = `
+                    <div class="diagram-box">
+                        <img src="${imgDataUrl}" alt="Diagram Sosiogram">
+                        <div class="legend">
+                            <strong>Keterangan Simbol:</strong> 🌟 Star (Kuning) | 🟡 Average (Biru) | 🟣 Neglected (Ungu) | 🟥 Rejected (Merah) | ⚪ Isolate (Abu) | ⚫ Controversial (Hitam)<br>
+                            <strong>Arah Garis:</strong> Garis Ungu = Saling Memilih (Timbal Balik) | Panah Hijau = Pilihan Positif (+) | Panah Merah Putus-putus = Penolakan (-)
+                        </div>
+                    </div>
+                `;
+            } else if (viewName === 'analysis') {
+                const sorted = [...metrics].sort((a, b) => b.crs - a.crs);
+                bodyContentHTML = `
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Kode & Nama</th>
+                                <th style="text-align:center;">Dipilih (+)</th>
+                                <th style="text-align:center;">Ditolak (-)</th>
+                                <th style="text-align:center;">CS</th>
+                                <th style="text-align:center;">RS</th>
+                                <th style="text-align:center;">CRS</th>
+                                <th>Status Sosiometri</th>
+                                <th>Rekomendasi Layanan BK</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${sorted.map(m => {
+                                const info = STATUS_DETAILS[m.status];
+                                return `<tr>
+                                    <td><strong>${m.code}</strong> - ${m.name}</td>
+                                    <td style="text-align:center; color:#047857; font-weight:bold;">${m.posReceived}</td>
+                                    <td style="text-align:center; color:#be123c; font-weight:bold;">${m.negReceived}</td>
+                                    <td style="text-align:center;">${m.cs.toFixed(3)}</td>
+                                    <td style="text-align:center;">${m.rs.toFixed(3)}</td>
+                                    <td style="text-align:center; font-weight:bold;">${m.crs >= 0 ? '+' : ''}${m.crs.toFixed(3)}</td>
+                                    <td><strong>${info.emoji} ${m.status}</strong></td>
+                                    <td style="font-size:10.5px;">${info.implications[0]}</td>
+                                </tr>`;
+                            }).join('')}
+                        </tbody>
+                    </table>
+                `;
+            } else if (viewName === 'groups') {
+                if (lastGeneratedGroups.length === 0) generateSmartGroups();
+                bodyContentHTML = `
+                    <div class="group-grid">
+                        ${lastGeneratedGroups.map((grp, idx) => `
+                            <div class="group-card">
+                                <h4>Kelompok ${idx + 1} (${grp.length} Anggota)</h4>
+                                <ul>
+                                    ${grp.map(m => `<li><strong>${m.code}</strong> - ${m.name} <em>(${m.status})</em></li>`).join('')}
+                                </ul>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            }
+
+            const printWindow = window.open('', '_blank', 'width=980,height=820');
+            if (!printWindow) {
+                window.print();
+                return;
+            }
+
+            printWindow.document.write(`
+                <!DOCTYPE html>
+                <html lang="id">
+                <head>
+                    <meta charset="UTF-8">
+                    <title>${reportTitle} - ${appState.config.groupName}</title>
+                    <style>
+                        body { font-family: 'Segoe UI', Arial, sans-serif; color: #0f172a; padding: 26px; line-height: 1.5; font-size: 12px; }
+                        .header { border-bottom: 2px solid #4f46e5; padding-bottom: 10px; margin-bottom: 18px; }
+                        .header h1 { margin: 0; font-size: 19px; color: #1e1b4b; }
+                        .header p { margin: 4px 0 0; font-size: 11.5px; color: #475569; }
+                        table { width: 100%; border-collapse: collapse; margin-bottom: 20px; font-size: 11px; }
+                        th, td { border: 1px solid #cbd5e1; padding: 7px 8px; text-align: left; }
+                        th { background-color: #eef2ff; color: #1e1b4b; font-weight: bold; }
+                        tr:nth-child(even) { background-color: #f8fafc; }
+                        .meta-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; background: #f8fafc; border: 1px solid #cbd5e1; padding: 12px; border-radius: 8px; margin-bottom: 16px; }
+                        .diagram-box { text-align: center; border: 1px solid #cbd5e1; border-radius: 10px; padding: 12px; background: #0f172a; color: #f8fafc; margin-bottom: 18px; }
+                        .diagram-box img { max-width: 100%; max-height: 410px; border-radius: 6px; }
+                        .legend { font-size: 10.5px; color: #cbd5e1; margin-top: 8px; }
+                        .group-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 18px; }
+                        .group-card { border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px; background: #f8fafc; }
+                        .group-card h4 { margin: 0 0 6px; color: #312e81; border-bottom: 1px solid #e2e8f0; padding-bottom: 4px; }
+                        .group-card ul { margin: 0; padding-left: 16px; }
+                        .explanation-section { margin-top: 18px; border-top: 2px solid #e2e8f0; padding-top: 14px; page-break-inside: avoid; }
+                        .explanation-section h2 { font-size: 14.5px; color: #1e1b4b; margin: 0 0 6px; }
+                        .summary { font-size: 11.5px; color: #334155; margin-bottom: 12px; }
+                        .exp-item { border: 1px solid #e2e8f0; border-left: 4px solid #4f46e5; padding: 8px 12px; border-radius: 6px; margin-bottom: 8px; background: #f8fafc; }
+                        .exp-item h4 { margin: 0 0 3px; font-size: 11.5px; color: #312e81; }
+                        .exp-item p { margin: 0; font-size: 11px; color: #334155; }
+                    </style>
+                </head>
+                <body>
+                    <div class="header">
+                        <h1>Sosiometri Pro — Laporan ${reportTitle}</h1>
+                        <p>Kelas / Kelompok: <strong>${appState.config.groupName}</strong> | Dicetak pada: ${new Date().toLocaleDateString('id-ID', { dateStyle: 'full' })}</p>
+                    </div>
+                    ${bodyContentHTML}
+                    <div class="explanation-section">
+                        <h2>${exp.title}</h2>
+                        <p class="summary">${exp.summary}</p>
+                        ${exp.points.map(p => `
+                            <div class="exp-item">
+                                <h4>${p.heading}</h4>
+                                <p>${p.body}</p>
+                            </div>
+                        `).join('')}
+                    </div>
+                    <script>
+                        window.onload = function() {
+                            setTimeout(function() { window.print(); }, 300);
+                        };
+                    <\/script>
+                </body>
+                </html>
+            `);
+            printWindow.document.close();
+        }
+
+        function refreshAllViews() {
+            renderMemberTable();
+            renderSurveyView();
+            renderMatrixView();
+            renderAnalysisView();
+            renderSociogramExplanation();
+            if (!document.getElementById('view-sociogram').classList.contains('hidden')) {
+                drawSociogram();
+            }
+            lucide.createIcons();
+        }
+    </script>
+</body>
+</html>
